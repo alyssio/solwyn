@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#1a1428">
+  <!-- The real title comes from js/config.js -->
+  <title>Solwyn</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Inter:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400;1,7..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4c3 4 3 8 0 12-3-4-3-8 0-12zm0 24c-3-4-3-8 0-12 3 4 3 8 0 12zM4 16c4-3 8-3 12 0-4 3-8 3-12 0zm24 0c-4 3-8 3-12 0 4-3 8-3 12 0z' fill='%23f6a5c0'/%3E%3C/svg%3E">
+</head>
+<body>
+  <!-- Background: drifting afterglow light and a few petals -->
+  <div class="sky" aria-hidden="true"><div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div></div>
+  <div id="petals" class="petals" aria-hidden="true"></div>
+
+  <div id="app">
+    <main id="screens">
+
+      <!-- HOME -->
+      <section class="screen" id="screen-home">
+        <div class="home-wrap">
+          <div class="halo" aria-hidden="true"></div>
+          <p class="eyebrow">a story for one god</p>
+          <h1 class="home-title" data-title>Solwyn</h1>
+          <p class="tagline" data-tagline></p>
+          <div class="home-status card-flat" id="home-status"></div>
+          <div class="home-actions">
+            <button class="btn primary big" id="home-enter" data-go="play">Enter the city</button>
+            <div class="home-two">
+              <button class="btn soft" data-go="world">Shape the world</button>
+              <button class="btn soft" data-go="story">Weave the story</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLAY -->
+      <section class="screen" id="screen-play">
+        <header class="play-head glass">
+          <div class="ph-top">
+            <div class="ph-main">
+              <div class="ph-label" id="ph-label"></div>
+              <div class="ph-title" id="ph-title"></div>
+            </div>
+            <span class="busy-pill" id="busy-pill"></span>
+            <button class="faith-chip" id="faith-chip" aria-label="Faith of the people"></button>
+            <button class="icon-btn" id="btn-chronicle" aria-label="Open the chronicle" title="Chronicle &amp; memory">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 4.5h9a4 4 0 0 1 4 4v11H9a4 4 0 0 1-4-4z"/><path d="M9 9h5M9 12.5h5"/></svg>
+            </button>
+          </div>
+          <div class="ph-bottom"><span class="weather-chip" id="weather-chip"></span><div class="beat-dots" id="beat-dots"></div></div>
+        </header>
+
+        <div class="feed" id="feed" aria-live="polite"></div>
+
+        <div class="dock glass">
+          <div class="chips" id="action-chips"></div>
+          <div class="weather-opts" id="weather-opts"></div>
+          <div class="composer">
+            <textarea id="god-input" rows="1" placeholder="Do anything a god can do…" aria-label="Your action as the god"></textarea>
+            <button class="btn primary round" id="btn-send" aria-label="Send">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+          <div class="dock-row">
+            <button class="btn soft continue" id="btn-continue">Continue <span class="spark">✦</span></button>
+            <button class="btn ghost small" id="btn-stop" hidden>Stop</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- WORLD -->
+      <section class="screen scroll" id="screen-world">
+        <header class="page-head">
+          <div><p class="eyebrow">World bible</p><h2>Rules, people &amp; places</h2></div>
+          <span class="saved-pill">saved</span>
+        </header>
+        <p class="lead">Everything here is sent to the narrator with every reply, so it never breaks the world's rules. Character, place and faction details are pulled in automatically when their name comes up.</p>
+        <div id="world-body" class="stack"></div>
+      </section>
+
+      <!-- STORY -->
+      <section class="screen scroll" id="screen-story">
+        <header class="page-head">
+          <div><p class="eyebrow">Story map</p><h2>Acts, chapters &amp; threads</h2></div>
+          <span class="saved-pill">saved</span>
+        </header>
+        <p class="lead">The narrator only sees the current chapter and the hints already revealed, so it builds toward the finale at your pace.</p>
+        <div id="story-body" class="stack"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="screen scroll" id="screen-settings">
+        <header class="page-head">
+          <div><p class="eyebrow">Settings</p><h2>The narrator &amp; your data</h2></div>
+          <span class="saved-pill">saved</span>
+        </header>
+        <div class="stack">
+          <div class="card-flat">
+            <h3>AI narrator</h3>
+            <label class="field"><span>Provider</span><select id="set-provider"></select></label>
+            <div id="key-field">
+              <label class="field"><span id="key-label">API key</span>
+                <span class="with-btn"><input type="password" id="set-key" autocomplete="off" spellcheck="false"><button class="btn ghost small" id="key-eye" type="button">show</button></span>
+              </label>
+              <p class="note">Stored only in this browser. It is never put in backups and never sent anywhere except the provider you chose.</p>
+            </div>
+            <label class="field" id="model-field"><span>Model</span><input id="set-model" list="model-list" spellcheck="false"><datalist id="model-list"></datalist></label>
+            <p class="note" id="demo-note" hidden>The demo narrator writes simple canned scenes so you can try the site with no key. Pick a real provider for a real story.</p>
+            <label class="field"><span>Creativity <b id="set-temp-v"></b></span><input type="range" id="set-temp" min="0" max="1.5" step="0.05"></label>
+            <div class="field"><span>Reply length</span>
+              <div class="seg"><button data-len="short">Short</button><button data-len="medium">Medium</button><button data-len="long">Long</button></div>
+            </div>
+          </div>
+
+          <div class="card-flat">
+            <h3>Memory</h3>
+            <label class="field"><span>Prompt size limit</span><input type="range" id="set-ctx" min="8000" max="80000" step="2000"></label>
+            <p class="note" id="set-ctx-v"></p>
+            <p class="note">Each reply is built from the world bible, the current chapter, the chronicle, lore lookups, chapter summaries and recent turns, trimmed to fit this limit. Bigger remembers more turns word-for-word but costs more.</p>
+          </div>
+
+          <div class="card-flat">
+            <h3>Look &amp; feel</h3>
+            <div class="field"><span>Motion</span>
+              <div class="seg"><button data-motion="full">Full</button><button data-motion="light">Light (saves battery)</button></div>
+            </div>
+          </div>
+
+          <div class="card-flat">
+            <h3>Backups</h3>
+            <p class="note" id="last-backup"></p>
+            <div class="row-wrap">
+              <button class="btn soft" id="btn-export">Export backup</button>
+              <button class="btn soft" id="btn-import">Import backup</button>
+            </div>
+            <input type="file" id="import-file" accept="application/json,.json" hidden>
+          </div>
+
+          <div class="card-flat never">
+            <h3>Reset</h3>
+            <div class="row-wrap">
+              <button class="btn ghost danger small" id="btn-reset-world">World → sample</button>
+              <button class="btn ghost danger small" id="btn-reset-story">Story map → sample</button>
+              <button class="btn ghost danger small" id="btn-wipe">Erase everything</button>
+            </div>
+          </div>
+          <p class="foot" data-title></p>
+        </div>
+      </section>
+    </main>
+
+    <nav id="nav" class="glass" aria-label="Main">
+      <button data-go="home"><svg viewBox="0 0 24 24"><path d="M12 3c2.6 3.4 2.6 6.6 0 9.6C9.4 9.6 9.4 6.4 12 3zM12 21c-2.6-3.4-2.6-6.6 0-9.6 2.6 3 2.6 6.2 0 9.6zM3 12c3.4-2.6 6.6-2.6 9.6 0-3 2.6-6.2 2.6-9.6 0zM21 12c-3.4 2.6-6.6 2.6-9.6 0 3-2.6 6.2-2.6 9.6 0z"/></svg><span>Home</span></button>
+      <button data-go="play"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 6.3L20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.7z"/></svg><span>Play</span></button>
+      <button data-go="world"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/></svg><span>World</span></button>
+      <button data-go="story"><svg viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><span>Story</span></button>
+      <button data-go="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Settings</span></button>
+    </nav>
+  </div>
+
+  <!-- Chronicle (memory) sheet -->
+  <div id="sheet-overlay"></div>
+  <aside id="chronicle" class="sheet glass" aria-label="Chronicle">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <h3>Chronicle</h3>
+      <button class="icon-btn" id="chron-close" aria-label="Close">×</button>
+    </div>
+    <div class="tabs" id="chron-tabs">
+      <button data-tab="path">Path</button><button data-tab="people">People</button><button data-tab="promises">Promises</button><button data-tab="city">City</button><button data-tab="faith">Faith</button><button data-tab="memory">Memory</button>
+    </div>
+    <div class="sheet-body" id="chron-body"></div>
+  </aside>
+
+  <div id="modal" role="dialog" aria-modal="true">
+    <div class="modal-card glass">
+      <p id="modal-text"></p>
+      <div class="row-end"><button class="btn ghost" id="modal-cancel">Cancel</button><button class="btn primary" id="modal-ok">Yes</button></div>
+    </div>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/sample.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/memory.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

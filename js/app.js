@@ -1,0 +1,987 @@
+/* Solwyn — app shell, editors, play screen, chronicle, settings, backups. */
+(() => {
+  const CFG = window.SOLWYN_CONFIG;
+  const M = window.Memory;
+  const S = { settings: null, world: null, story: null, campaign: null };
+
+  /* ================= Helpers ================= */
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = p => p + '_' + Math.random().toString(36).slice(2, 8);
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const reducedMotion = () => S.settings.motion === 'light' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function toast(msg, type = '', ms = 3200) {
+    const el = document.createElement('div');
+    el.className = 'toast ' + type;
+    el.textContent = msg;
+    $('#toasts').appendChild(el);
+    requestAnimationFrame(() => el.classList.add('in'));
+    setTimeout(() => { el.classList.remove('in'); setTimeout(() => el.remove(), 400); }, ms);
+  }
+
+  function confirmDialog(text, okLabel = 'Yes', danger = false) {
+    return new Promise(resolve => {
+      const m = $('#modal');
+      $('#modal-text').textContent = text;
+      const ok = $('#modal-ok');
+      ok.textContent = okLabel;
+      ok.classList.toggle('danger', danger);
+      m.classList.add('open');
+      const done = v => { m.classList.remove('open'); ok.onclick = cancel.onclick = null; resolve(v); };
+      const cancel = $('#modal-cancel');
+      ok.onclick = () => done(true);
+      cancel.onclick = () => done(false);
+      ok.focus();
+    });
+  }
+
+  /* ================= Saving ================= */
+  const timers = {};
+  function save(key, delay = 350) {
+    clearTimeout(timers[key]);
+    timers[key] = setTimeout(() => flush(key), delay);
+  }
+  async function flush(key) {
+    clearTimeout(timers[key]); delete timers[key];
+    try { await Store.set(key, S[key]); pulseSaved(); }
+    catch (err) { toast('Could not save: ' + (err.message || err), 'error', 5000); }
+  }
+  const flushAll = () => Object.keys(timers).forEach(flush);
+  addEventListener('pagehide', flushAll);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushAll(); });
+
+  function pulseSaved() {
+    $$('.saved-pill').forEach(p => { p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); });
+  }
+
+  /* ================= Init ================= */
+  async function init() {
+    document.title = CFG.title;
+    $$('[data-title]').forEach(el => el.textContent = CFG.title);
+    $$('[data-short-title]').forEach(el => el.textContent = CFG.shortTitle);
+    $$('[data-tagline]').forEach(el => el.textContent = CFG.tagline);
+
+    const [settings, world, story, campaign] = await Promise.all(['settings', 'world', 'story', 'campaign'].map(k => Store.get(k).catch(() => undefined)));
+    S.settings = { ...CFG.defaults, apiKeys: {}, models: {}, ...(settings || {}) };
+    S.world = world || clone(window.SOLWYN_SAMPLE.world);
+    S.story = story || clone(window.SOLWYN_SAMPLE.story);
+    S.campaign = campaign || M.newCampaign(S.story);
+    if (!world || !story || !campaign) await Store.setMany({ settings: S.settings, world: S.world, story: S.story, campaign: S.campaign });
+
+    applyMotion();
+    bindGlobal();
+    bindWorld();
+    bindStory();
+    bindPlay();
+    bindChronicle();
+    bindSettings();
+    const start = (location.hash || '').slice(1);
+    go(['home', 'play', 'world', 'story', 'settings'].includes(start) ? start : 'home', true);
+    document.body.classList.add('ready');
+  }
+
+  function applyMotion() {
+    document.body.classList.toggle('light-motion', reducedMotion());
+    const box = $('#petals');
+    box.innerHTML = '';
+    if (reducedMotion()) return;
+    const n = innerWidth < 700 ? 6 : 9;
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement('i');
+      p.style.cssText = `--x:${(i / n) * 100 + Math.random() * 8}vw;--d:${16 + Math.random() * 12}s;--delay:${-Math.random() * 20}s;--s:${0.6 + Math.random() * 0.6};--sway:${20 + Math.random() * 40}px`;
+      box.appendChild(p);
+    }
+  }
+
+  /* ================= Navigation ================= */
+  let current = null;
+  const renderers = {};
+  function go(name, instant) {
+    if (current === name) return;
+    current = name;
+    $$('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + name));
+    const scr = $('#screen-' + name);
+    scr.classList.add('entering');
+    clearTimeout(scr._enterT);
+    scr._enterT = setTimeout(() => scr.classList.remove('entering'), 1000);
+    $$('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === name));
+    history.replaceState(null, '', '#' + name);
+    renderers[name] && renderers[name]();
+    if (instant) document.body.classList.add('no-anim-once'), setTimeout(() => document.body.classList.remove('no-anim-once'), 50);
+  }
+
+  function bindGlobal() {
+    document.addEventListener('click', e => {
+      const g = e.target.closest('[data-go]');
+      if (g) { e.preventDefault(); go(g.dataset.go); }
+    });
+    // Remember which <details> cards are open across re-renders.
+    document.addEventListener('toggle', e => {
+      const d = e.target;
+      if (d.matches && d.matches('details[data-open-key]')) {
+        if (d.open) openSet.add(d.dataset.openKey); else openSet.delete(d.dataset.openKey);
+      }
+    }, true);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { if ($('#modal').classList.contains('open')) $('#modal-cancel').click(); else closeChronicle(); }
+    });
+  }
+
+  /* ================= Home ================= */
+  renderers.home = () => {
+    const t = M.currentThread(S);
+    const c = S.campaign;
+    const prov = CFG.providers[S.settings.provider] || {};
+    const hasKey = S.settings.provider === 'demo' || (S.settings.apiKeys[S.settings.provider] || '').trim();
+    $('#home-status').innerHTML = `
+      <div class="hs-row"><span class="hs-k">Now</span><span class="hs-v">${t ? esc(t.label) + ' — ' + esc(t.title) : c.finished ? 'The story is complete' : 'Not started'}</span></div>
+      <div class="hs-row"><span class="hs-k">Faith</span><span class="hs-v">${faithBar(c.tracker.faith)} <small>${esc(c.tracker.mood)}</small></span></div>
+      <div class="hs-row"><span class="hs-k">Narrator</span><span class="hs-v">${esc(prov.name || '')}${hasKey ? '' : ' · <a href="#settings" data-go="settings">add your API key</a>'}</span></div>`;
+    $('#home-enter').textContent = c.log.length ? 'Return to the city' : 'Enter the city';
+  };
+
+  const faithBar = f => `<span class="faith-bar" style="--f:${(f + 100) / 2}%"><i></i></span><b>${f}</b>`;
+
+  /* ================= Shared form bits ================= */
+  const openSet = new Set(['w-basics', 'act-a1']);
+  const isOpen = key => openSet.has(key) ? ' open' : '';
+  const card = (key, title, body, cls = '') =>
+    `<details class="card ${cls}" data-open-key="${key}"${isOpen(key)}><summary><span class="card-title">${title}</span><span class="chev"></span></summary><div class="card-body">${body}</div></details>`;
+  const field = (label, attrs, value, ph = '') =>
+    `<label class="field"><span>${label}</span><input type="text" ${attrs} value="${esc(value)}" placeholder="${esc(ph)}"></label>`;
+  const area = (label, attrs, value, rows = 3, ph = '') =>
+    `<label class="field"><span>${label}</span><textarea ${attrs} rows="${rows}" placeholder="${esc(ph)}">${esc(value)}</textarea></label>`;
+  const autoGrow = el => { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, 420) + 'px'; };
+  const growAll = root => requestAnimationFrame(() => $$('textarea', root).forEach(autoGrow));
+
+  /* ================= World editor ================= */
+  const TYPES = [['god', 'Gods'], ['faction', 'Factions'], ['place', 'Places'], ['character', 'Key characters']];
+
+  renderers.world = () => {
+    const w = S.world;
+    const listArea = (f, ph) => area('', `data-w="${f}" data-lines`, (w[f] || []).join('\n'), 5, ph);
+    const entryCard = e => card('e-' + e.id,
+      `<span class="e-name">${esc(e.name || 'Unnamed')}</span><small class="e-sum">${esc(e.summary || '')}</small>`,
+      `${field('Name', 'data-ef="name"', e.name)}
+       ${field('Also called (comma separated)', 'data-ef="aliases"', e.aliases, 'Used by lore lookup')}
+       ${area('Short summary (always known to the narrator)', 'data-ef="summary"', e.summary, 2)}
+       ${area('Details (sent when this name comes up)', 'data-ef="details"', e.details, 3)}
+       <div class="row-between"><label class="field inline"><span>Type</span><select data-ef="type">${TYPES.map(([t, l]) => `<option value="${t}"${t === e.type ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+       <button class="btn ghost danger small" data-del-entry>Delete</button></div>`, 'entry').replace('<details', `<details data-eid="${e.id}"`);
+
+    $('#world-body').innerHTML = [
+      card('w-basics', 'Region, city &amp; you', `
+        ${field('Region name', 'data-w="region"', w.region)}
+        ${area('About the region', 'data-w="regionDesc"', w.regionDesc, 3)}
+        ${area('The wider planet', 'data-w="planet"', w.planet, 2)}
+        ${field('City name', 'data-w="city"', w.city)}
+        ${area('About the city', 'data-w="cityDesc"', w.cityDesc, 3)}
+        ${area('You, the god', 'data-w="playerGod"', w.playerGod, 4)}
+        ${area('Tone &amp; style', 'data-w="tone"', w.tone, 2)}`),
+      card('w-rules', 'Rules of the world', listArea('rules', 'One rule per line')),
+      card('w-values', 'Values of the people', listArea('values', 'One value per line')),
+      card('w-never', 'Never allowed', listArea('never', 'One line per thing the narrator must never do'), 'never'),
+      ...TYPES.map(([t, label]) => {
+        const list = (w.entries || []).filter(e => e.type === t);
+        return card('w-' + t, `${label} <span class="count">${list.length}</span>`,
+          `<div class="entries">${list.map(entryCard).join('')}</div><button class="btn soft small add" data-add-entry="${t}">+ Add ${label.toLowerCase().replace(/s$/, '').replace('key ', '')}</button>`);
+      }),
+    ].join('');
+    growAll($('#world-body'));
+  };
+
+  function bindWorld() {
+    const body = $('#world-body');
+    body.addEventListener('input', e => {
+      const t = e.target;
+      if (t.tagName === 'TEXTAREA') autoGrow(t);
+      if (t.dataset.w) {
+        S.world[t.dataset.w] = 'lines' in t.dataset ? t.value.split('\n').map(s => s.trim()).filter(Boolean) : t.value;
+        save('world');
+      } else if (t.dataset.ef) {
+        const d = t.closest('[data-eid]');
+        const ent = S.world.entries.find(x => x.id === d.dataset.eid);
+        if (!ent) return;
+        ent[t.dataset.ef] = t.value;
+        if (t.dataset.ef === 'name') $('.e-name', d).textContent = t.value || 'Unnamed';
+        if (t.dataset.ef === 'summary') $('.e-sum', d).textContent = t.value;
+        save('world');
+      }
+    });
+    body.addEventListener('change', e => {
+      if (e.target.dataset.ef === 'type') { openSet.add('w-' + e.target.value); renderers.world(); }
+    });
+    body.addEventListener('click', async e => {
+      const add = e.target.closest('[data-add-entry]');
+      if (add) {
+        const t = add.dataset.addEntry;
+        const ent = { id: uid('e'), type: t, name: '', aliases: '', summary: '', details: '' };
+        S.world.entries.push(ent);
+        openSet.add('w-' + t); openSet.add('e-' + ent.id);
+        save('world'); renderers.world();
+        const inp = $(`[data-eid="${ent.id}"] [data-ef="name"]`);
+        inp && (inp.focus(), inp.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+        return;
+      }
+      if (e.target.closest('[data-del-entry]')) {
+        const id = e.target.closest('[data-eid]').dataset.eid;
+        const ent = S.world.entries.find(x => x.id === id);
+        if (await confirmDialog(`Delete "${ent.name || 'this entry'}" from the world bible?`, 'Delete', true)) {
+          S.world.entries = S.world.entries.filter(x => x.id !== id);
+          save('world'); renderers.world();
+        }
+      }
+    });
+  }
+
+  /* ================= Story map editor ================= */
+  function storyIndex() {
+    const map = new Map();
+    const st = S.story;
+    (st.acts || []).forEach(a => { map.set(a.id, a); (a.chapters || []).forEach(c => { map.set(c.id, c); (c.hints || []).forEach(h => map.set(h.id, h)); }); });
+    (st.sideStories || []).forEach(s => { map.set(s.id, s); (s.hints || []).forEach(h => map.set(h.id, h)); });
+    return map;
+  }
+
+  const hintRows = (owner) => `<div class="hints">${(owner.hints || []).map(h => `
+      <div class="hint" data-sid="${h.id}">
+        ${area('Hint (what the people may notice)', 'data-sf="text"', h.text, 2)}
+        ${area('How it leads to the finale (only for you)', 'data-sf="finale"', h.finale, 2)}
+        <button class="btn ghost danger small" data-del="hint:${h.id}">Remove hint</button>
+      </div>`).join('')}</div>
+      <button class="btn soft small add" data-add-hint="${owner.id}">+ Add hint</button>`;
+
+  renderers.story = () => {
+    const st = S.story;
+    const chapters = M.chapterList(st);
+    const c = S.campaign;
+    const status = id => c.done.includes(id) ? '<span class="tag done">done</span>' : (c.pos.chapterId === id && !c.finished) || (c.side && c.side.id === id) ? '<span class="tag now">now</span>' : '';
+    const chapterCard = (ch, ai, ci) => card('ch-' + ch.id,
+      `<span>Chapter ${ci + 1}: <b class="lbl-title">${esc(ch.title || 'Untitled')}</b></span>${status(ch.id)}`,
+      `<div data-sid="${ch.id}">
+        ${field('Title', 'data-sf="title"', ch.title)}
+        ${area('Chapter goal', 'data-sf="goal"', ch.goal, 2)}
+        ${area('Story beats, in order (one per line)', 'data-sf="beats" data-lines', (ch.beats || []).join('\n'), 4)}
+       </div>
+       <h4 class="sub">Hints toward the finale</h4>${hintRows(ch)}
+       <div class="row-end"><button class="btn ghost small" data-move="chapter:${ch.id}:-1">↑</button><button class="btn ghost small" data-move="chapter:${ch.id}:1">↓</button><button class="btn ghost danger small" data-del="chapter:${ch.id}">Delete chapter</button></div>`, 'chapter');
+
+    const acts = (st.acts || []).map((a, ai) => card('act-' + a.id,
+      `<span>Act ${ai + 1}: <b class="lbl-title">${esc(a.title || 'Untitled')}</b></span>`,
+      `<div data-sid="${a.id}">${field('Act title', 'data-sf="title"', a.title)}${area('Act summary', 'data-sf="summary"', a.summary, 2)}</div>
+       <div class="chapters">${(a.chapters || []).map((ch, ci) => chapterCard(ch, ai, ci)).join('')}</div>
+       <button class="btn soft small add" data-add-chapter="${a.id}">+ Add chapter</button>
+       <div class="row-end"><button class="btn ghost small" data-move="act:${a.id}:-1">↑</button><button class="btn ghost small" data-move="act:${a.id}:1">↓</button><button class="btn ghost danger small" data-del="act:${a.id}">Delete act</button></div>`, 'act')).join('');
+
+    const sides = (st.sideStories || []).map(s => card('side-' + s.id,
+      `<span><b class="lbl-title">${esc(s.title || 'Untitled')}</b></span>${status(s.id)}`,
+      `<div data-sid="${s.id}">
+        ${field('Title', 'data-sf="title"', s.title)}
+        <label class="field"><span>Unlocks after</span><select data-sf="unlockAfter"><option value="">From the start</option>${chapters.map(x => `<option value="${x.chapter.id}"${x.chapter.id === s.unlockAfter ? ' selected' : ''}>Act ${x.ai + 1} · Ch ${x.ci + 1}: ${esc(x.chapter.title)}</option>`).join('')}</select></label>
+        ${area('Summary (the hook)', 'data-sf="summary"', s.summary, 2)}
+        ${area('Story beats, in order (one per line)', 'data-sf="beats" data-lines', (s.beats || []).join('\n'), 3)}
+       </div>
+       <h4 class="sub">Hints toward the finale</h4>${hintRows(s)}
+       <div class="row-end"><button class="btn ghost danger small" data-del="side:${s.id}">Delete side story</button></div>`, 'side')).join('');
+
+    const allHints = [...chapters.flatMap(x => (x.chapter.hints || []).map(h => ({ h, where: `Act ${x.ai + 1} · Ch ${x.ci + 1}` }))),
+      ...(st.sideStories || []).flatMap(s => (s.hints || []).map(h => ({ h, where: s.title })))];
+    const threads = allHints.length ? allHints.map(({ h, where }) =>
+      `<li><span class="th-where">${esc(where)}</span>${c.revealed.includes(h.id) ? '<span class="tag done">revealed</span>' : ''}<p>${esc(h.text)}</p><p class="th-fin">→ ${esc(h.finale || '…')}</p></li>`).join('')
+      : '<li class="muted">No hints yet.</li>';
+
+    $('#story-body').innerHTML = `
+      ${card('finale', 'The finale <span class="tag secret">secret</span>', `<div data-sid="finale">
+        <p class="note">Only for you. The narrator never sees this; it only gets the current chapter and the hints revealed so far, so it can't rush or spoil the ending.</p>
+        ${field('Finale title', 'data-sf="title"', st.finale.title)}
+        ${area('What happens in the finale', 'data-sf="notes"', st.finale.notes, 4)}</div>`, 'finale')}
+      <h3 class="section-h">Main quest</h3>
+      ${acts}
+      <button class="btn soft add" data-add-act>+ Add act</button>
+      <h3 class="section-h">Side stories</h3>
+      ${sides}
+      <button class="btn soft add" data-add-side>+ Add side story</button>
+      <h3 class="section-h">Threads to the finale</h3>
+      <ul class="threads card-flat">${threads}</ul>`;
+    growAll($('#story-body'));
+  };
+
+  function bindStory() {
+    const body = $('#story-body');
+    body.addEventListener('input', e => {
+      const t = e.target;
+      if (t.tagName === 'TEXTAREA') autoGrow(t);
+      if (!t.dataset.sf) return;
+      const holder = t.closest('[data-sid]');
+      const obj = holder.dataset.sid === 'finale' ? S.story.finale : storyIndex().get(holder.dataset.sid);
+      if (!obj) return;
+      obj[t.dataset.sf] = 'lines' in t.dataset ? t.value.split('\n').map(s => s.trim()).filter(Boolean) : t.value;
+      if (t.dataset.sf === 'title') {
+        const lbl = holder.closest('details') && $('.lbl-title', holder.closest('details').querySelector('summary'));
+        if (lbl) lbl.textContent = t.value || 'Untitled';
+      }
+      save('story');
+    });
+    body.addEventListener('change', e => { if (e.target.dataset.sf === 'unlockAfter') save('story'); });
+    body.addEventListener('click', async e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const st = S.story;
+      if ('addAct' in b.dataset) {
+        const a = { id: uid('a'), title: '', summary: '', chapters: [] };
+        st.acts.push(a); openSet.add('act-' + a.id);
+      } else if (b.dataset.addChapter) {
+        const a = st.acts.find(x => x.id === b.dataset.addChapter);
+        const ch = { id: uid('c'), title: '', goal: '', beats: [], hints: [] };
+        a.chapters.push(ch); openSet.add('ch-' + ch.id);
+      } else if ('addSide' in b.dataset) {
+        const s = { id: uid('s'), title: '', unlockAfter: '', summary: '', beats: [], hints: [] };
+        (st.sideStories = st.sideStories || []).push(s); openSet.add('side-' + s.id);
+      } else if (b.dataset.addHint) {
+        const owner = storyIndex().get(b.dataset.addHint);
+        (owner.hints = owner.hints || []).push({ id: uid('h'), text: '', finale: '' });
+      } else if (b.dataset.move) {
+        const [kind, id, dir] = b.dataset.move.split(':');
+        const arr = kind === 'act' ? st.acts : st.acts.find(a => a.chapters.some(c => c.id === id)).chapters;
+        const i = arr.findIndex(x => x.id === id), j = i + Number(dir);
+        if (j < 0 || j >= arr.length) return;
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      } else if (b.dataset.del) {
+        const [kind, id] = b.dataset.del.split(':');
+        const names = { act: 'this act and all its chapters', chapter: 'this chapter', side: 'this side story', hint: 'this hint' };
+        if (!await confirmDialog(`Delete ${names[kind]}?`, 'Delete', true)) return;
+        if (kind === 'act') st.acts = st.acts.filter(a => a.id !== id);
+        if (kind === 'chapter') st.acts.forEach(a => a.chapters = a.chapters.filter(c => c.id !== id));
+        if (kind === 'side') st.sideStories = st.sideStories.filter(s => s.id !== id);
+        if (kind === 'hint') [...st.acts.flatMap(a => a.chapters), ...(st.sideStories || [])].forEach(o => o.hints = (o.hints || []).filter(h => h.id !== id));
+      } else return;
+      save('story');
+      renderers.story();
+    });
+  }
+
+  /* ================= Play ================= */
+  let busy = false, abortCtl = null, mode = 'free', lastBuilt = null, stick = true, feedLimit = 80;
+
+  const MODES = {
+    speak:   { icon: '❝', label: 'Speak',          ph: 'What do you say, and to whom?' },
+    prayer:  { icon: '✧', label: 'Answer a prayer', ph: 'Whose prayer do you answer, and how?' },
+    bless:   { icon: '❀', label: 'Bless',          ph: 'Who or what do you bless?' },
+    punish:  { icon: 'ϟ', label: 'Punish',         ph: 'Who do you punish, and why?' },
+    weather: { icon: '☁', label: 'Weather',        ph: 'What weather do you bring?' },
+    free:    { icon: '✎', label: 'Free',           ph: 'Do anything a god can do…' },
+  };
+  const WEATHER = ['A warm golden sunset', 'Gentle spring rain', 'A gust of sakura wind', 'A distant thunderstorm', 'Soft morning mist', 'A clear, starry night'];
+
+  function repairPosition() {
+    const c = S.campaign, list = M.chapterList(S.story);
+    if (c.side && !M.findSide(S.story, c.side.id)) { c.side = null; c.soFar = c.mainSoFar || ''; }
+    const next = list.find(x => !c.done.includes(x.chapter.id));
+    if (c.finished && next) { c.finished = false; c.pos = { chapterId: next.chapter.id, beat: 0 }; }
+    if (!c.finished && !M.findChapter(S.story, c.pos.chapterId)) {
+      if (next) c.pos = { chapterId: next.chapter.id, beat: 0 };
+      else if (list.length) c.finished = true;
+    }
+  }
+
+  renderers.play = () => { repairPosition(); renderPlayHead(); renderFeed(); };
+
+  function renderPlayHead() {
+    const t = M.currentThread(S), c = S.campaign;
+    $('#ph-label').textContent = t ? t.label : c.finished ? 'Epilogue' : 'No chapters yet';
+    $('#ph-title').textContent = t ? t.title : c.finished ? 'The story is complete' : 'Add one in Story';
+    $('#faith-chip').innerHTML = faithBar(c.tracker.faith);
+    $('#faith-chip').title = 'Faith: ' + c.tracker.mood;
+    $('#weather-chip').textContent = c.city.weather;
+    const beats = t ? M.beatsOf(t.obj) : [];
+    $('#beat-dots').innerHTML = beats.map((_, i) => `<i class="${i < t.beat ? 'done' : i === t.beat ? 'now' : ''}"></i>`).join('');
+  }
+
+  function formatNarr(text) {
+    return String(text).split(/\n{2,}/).map(p => p.trim()).filter(Boolean).map(p =>
+      '<p>' + esc(p).replace(/\n/g, '<br>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/(&quot;|“)(.+?)(&quot;|”)/g, '<span class="say">“$2”</span>') + '</p>').join('');
+  }
+
+  function entryHTML(e, isLastNarr) {
+    if (e.role === 'god') {
+      if (e.kind === 'continue') return `<div class="msg cont" data-id="${e.id}"><span>time flows on</span></div>`;
+      if (e.kind === 'begin') return `<div class="msg cont" data-id="${e.id}"><span>the story begins</span></div>`;
+      const m = MODES[e.mode] || MODES.free;
+      return `<div class="msg god" data-id="${e.id}"><div class="god-lbl"><span class="gi">${m.icon}</span>You · ${esc(M.ACTION_LABELS[e.mode] || 'Act')}</div><p>${esc(e.text)}</p></div>`;
+    }
+    if (e.role === 'narrator') {
+      return `<article class="msg narr" data-id="${e.id}"><div class="narr-text">${formatNarr(M.visibleText(e.text))}</div>${e.changes && e.changes.length ? `<div class="ripples">${e.changes.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}${isLastNarr ? turnTools() : ''}</article>`;
+    }
+    if (e.role === 'marker') return `<div class="marker"><span>${esc(e.text)}</span>${e.sub ? `<b>${esc(e.sub)}</b>` : ''}</div>`;
+    return '';
+  }
+  const turnTools = () => `<div class="turn-tools"><button class="btn ghost small" data-retry>↻ Retry</button><button class="btn ghost small" data-undo>⤺ Undo turn</button></div>`;
+
+  function renderFeed() {
+    const feed = $('#feed'), log = S.campaign.log;
+    if (!log.length) {
+      const t = M.currentThread(S);
+      feed.innerHTML = `<div class="intro card-flat"><div class="intro-glyph">✦</div><h2>${esc(S.world.city || 'The city')} awaits</h2>
+        <p>${esc(S.world.cityDesc || '')}</p><p class="muted">${t ? esc(t.label + ' — ' + t.title) : ''}</p>
+        <button class="btn primary" data-begin>Begin the story</button></div>`;
+      return;
+    }
+    const lastNarr = log.map(e => e.role).lastIndexOf('narrator');
+    const start = Math.max(0, log.length - feedLimit);
+    feed.innerHTML = (start > 0 ? '<button class="btn ghost small more" data-more>Show earlier</button>' : '') +
+      log.slice(start).map((e, i) => entryHTML(e, start + i === lastNarr && !busy)).join('');
+    stick = true;
+    scrollFeed(true);
+  }
+
+  function scrollFeed(force) {
+    const f = $('#feed');
+    if (force || stick) f.scrollTop = f.scrollHeight;
+  }
+
+  /* Text that flows in gracefully: new characters are appended in small
+     fading spans at a steady pace, then swapped for formatted text. */
+  class Flow {
+    constructor(el, animate) { this.el = el; this.animate = animate; this.target = ''; this.shown = ''; this.p = null; this.breaks = 0; this.raf = 0; this.waiters = []; }
+    set(text) {
+      this.target = text;
+      if (!this.animate) { this.el.innerHTML = formatNarr(text); this.shown = text; scrollFeed(); return; }
+      if (!text.startsWith(this.shown)) { this.el.innerHTML = ''; this.p = null; this.shown = ''; this.breaks = 0; }
+      if (!this.raf) this.raf = requestAnimationFrame(this.tick);
+    }
+    tick = () => {
+      this.raf = 0;
+      const backlog = this.target.length - this.shown.length;
+      if (backlog <= 0) { this.waiters.splice(0).forEach(f => f()); return; }
+      const n = Math.min(backlog, Math.max(2, Math.ceil(backlog / 16)));
+      const chunk = this.target.substr(this.shown.length, n);
+      this.shown += chunk;
+      for (const part of chunk.split(/(\n)/)) {
+        if (!part) continue;
+        if (part === '\n') { this.breaks++; continue; }
+        if (!this.p || this.breaks >= 2) { this.p = document.createElement('p'); this.el.appendChild(this.p); }
+        else if (this.breaks === 1) this.p.appendChild(document.createElement('br'));
+        this.breaks = 0;
+        const s = document.createElement('span');
+        s.className = 'fl';
+        s.textContent = part;
+        this.p.appendChild(s);
+      }
+      scrollFeed();
+      this.raf = requestAnimationFrame(this.tick);
+    };
+    settle() {
+      if (!this.animate || this.shown === this.target || document.hidden) return Promise.resolve();
+      return new Promise(r => { this.waiters.push(r); if (!this.raf) this.raf = requestAnimationFrame(this.tick); setTimeout(r, 8000); });
+    }
+  }
+
+  function setBusy(v, label) {
+    busy = v;
+    $('#screen-play').classList.toggle('busy', v);
+    $('#btn-stop').hidden = !v || !abortCtl;
+    $('#btn-continue').disabled = v;
+    $('#btn-send').disabled = v;
+    $('#busy-pill').textContent = label || '';
+    $('#busy-pill').classList.toggle('show', !!(v && label));
+  }
+
+  function snapshot() { const { log, ...rest } = S.campaign; return JSON.stringify(rest); }
+
+  /** One full turn: god entry → prompt → streamed narration → memory updates. */
+  async function takeTurn(godEntry) {
+    if (busy) return;
+    repairPosition();
+    const c = S.campaign;
+    const before = snapshot();
+    const pending = { ...godEntry, id: godEntry.id || uid('g'), role: 'god', at: Date.now() };
+    const built = M.buildPrompt(S, pending);
+    lastBuilt = { ...built, at: Date.now() };
+    window.SOLWYN_DEBUG.lastPrompt = built;
+
+    const thread = built.thread;
+    c.log.push(pending);
+    c.turn++;
+    if (current === 'play') {
+      const feed = $('#feed');
+      if (feed.querySelector('.intro')) feed.innerHTML = '';
+      $$('.turn-tools', feed).forEach(x => x.remove());
+      feed.insertAdjacentHTML('beforeend', entryHTML(pending));
+    }
+    const art = document.createElement('article');
+    art.className = 'msg narr streaming';
+    art.innerHTML = '<div class="narr-text"></div><div class="dots"><i></i><i></i><i></i></div>';
+    $('#feed').appendChild(art);
+    stick = true; scrollFeed(true);
+    const flow = new Flow($('.narr-text', art), !reducedMotion());
+
+    abortCtl = new AbortController();
+    setBusy(true);
+    let full = '';
+    try {
+      full = await AI.chat({
+        settings: S.settings, messages: built.messages, signal: abortCtl.signal, purpose: 'narrate',
+        demoContext: demoContext(pending, thread, built),
+        onText: t => { art.classList.add('flowing'); flow.set(M.visibleText(t)); },
+      });
+    } catch (err) {
+      abortCtl = null;
+      const partial = err.code === 'ABORTED' && err.partial && M.visibleText(err.partial).length > 40;
+      if (!partial) {
+        // Roll back: remove the god entry and give the text back.
+        Object.assign(c, JSON.parse(before)); c.log = c.log.filter(e => e.id !== pending.id);
+        art.remove(); $(`[data-id="${pending.id}"]`)?.remove();
+        if (pending.text) { $('#god-input').value = pending.text; setMode(pending.mode || 'free'); }
+        setBusy(false);
+        renderFeed();
+        if (err.code !== 'ABORTED') toast(err.message, 'error', 6000);
+        if (err.code === 'NO_KEY') setTimeout(() => go('settings'), 900);
+        return;
+      }
+      full = err.partial;
+      toast('Stopped. The partial reply was kept.');
+    }
+    abortCtl = null;
+    setBusy(true);
+
+    // Memory updates
+    const entry = { id: uid('n'), role: 'narrator', text: full, at: Date.now(), before };
+    c.log.push(entry);
+    if (pending.mode === 'weather' && pending.text) c.city.weather = pending.text.slice(0, 60);
+    const { beatDone, changes } = M.applyTags(S, full, thread);
+    const met = M.autoMeet(S, M.visibleText(full), thread);
+    met.forEach(n => changes.push('Met ' + n));
+    entry.changes = [...new Set(changes)].filter(x => x !== 'A hint was revealed');
+    let threadDone = false;
+    if (beatDone && thread) {
+      const holder = thread.kind === 'side' ? c.side : c.pos;
+      holder.beat = Math.min(holder.beat + 1, M.beatsOf(thread.obj).length);
+      const n = M.beatsOf(thread.obj).length;
+      threadDone = n > 0 && holder.beat >= n;
+    }
+    flush('campaign');
+
+    await flow.settle();
+    art.classList.remove('streaming', 'flowing');
+    art.dataset.id = entry.id;
+    art.innerHTML = entryHTML(entry, false).replace(/^<article[^>]*>|<\/article>$/g, '');
+    renderPlayHead();
+    scrollFeed();
+
+    try {
+      if (threadDone) await completeThread(thread);
+      else await maybeCompact(thread);
+    } finally {
+      setBusy(false);
+      if (current === 'play') {
+        const last = $$('#feed .msg.narr').pop();
+        if (last && !$('.turn-tools', last)) last.insertAdjacentHTML('beforeend', turnTools());
+      }
+    }
+  }
+
+  function demoContext(pending, thread, built) {
+    const chars = (built.lore || []).filter(e => e.type === 'character');
+    const places = (built.lore || []).filter(e => e.type === 'place');
+    const beats = thread ? M.beatsOf(thread.obj) : [];
+    const hint = thread && (thread.obj.hints || []).find(h => !S.campaign.revealed.includes(h.id));
+    return {
+      city: S.world.city, character: chars[0] && chars[0].name, place: places[0] && places[0].name,
+      beat: beats[thread ? thread.beat : 0], hintId: hint && hint.id,
+      action: pending.kind === 'action' ? pending : null,
+    };
+  }
+
+  /** Mid-chapter memory: fold older turns into a running summary when they grow too long. */
+  async function maybeCompact(thread) {
+    const c = S.campaign;
+    const firstUnsum = (() => { for (let i = c.log.length - 1; i >= 0; i--) if (c.log[i].summarized) return i + 1; return 0; })();
+    const open = c.log.slice(firstUnsum).filter(e => e.role !== 'marker');
+    const chars = open.reduce((n, e) => n + (e.text || '').length, 0);
+    const limit = (Number(S.settings.contextChars) || CFG.defaults.contextChars) * 0.4;
+    if (chars < limit || open.length < 10) return;
+    const fold = open.slice(0, open.length - 6);
+    setBusy(true, '✧ remembering');
+    try {
+      const text = await AI.chat({ settings: S.settings, messages: M.summaryMessages(S, 'running', fold, thread ? thread.title : 'the story'), purpose: 'compact',
+        demoContext: { city: S.world.city, threadTitle: thread && thread.title, recap: c.soFar } });
+      c.soFar = M.visibleText(text);
+      fold.forEach(e => e.summarized = true);
+      flush('campaign');
+    } catch (err) {
+      console.warn('Compaction failed; will retry next turn', err);
+    }
+  }
+
+  /** End of a chapter or side story: automatic summary, then move on. */
+  async function completeThread(thread) {
+    const c = S.campaign;
+    setBusy(true, '✧ writing the chapter into memory');
+    const open = c.log.filter(e => !e.summarized && e.role !== 'marker');
+    const title = (thread.kind === 'side' ? 'Side story: ' : thread.label + ': ') + thread.title;
+    let text;
+    try {
+      text = M.visibleText(await AI.chat({ settings: S.settings, messages: M.summaryMessages(S, 'chapter', open, title), purpose: 'summary',
+        demoContext: { city: S.world.city, threadTitle: thread.title, recap: c.soFar || (open.filter(e => e.role === 'narrator').slice(-1)[0] || {}).text?.slice(0, 160) } }));
+    } catch (err) {
+      const lastNarr = open.filter(e => e.role === 'narrator').slice(-2).map(e => M.visibleText(e.text)).join(' ');
+      text = ((c.soFar ? c.soFar + ' ' : '') + lastNarr).slice(0, 900);
+      toast('Could not write the chapter summary; saved a short version instead. You can edit it in the Chronicle.', 'error', 6000);
+    }
+    c.summaries.push({ threadId: thread.id, title, text, at: Date.now() });
+    // Keep the last two turns unsummarized for continuity across the break.
+    const keep = new Set(open.slice(-2).map(e => e.id));
+    open.forEach(e => { if (!keep.has(e.id)) e.summarized = true; });
+    c.done.push(thread.id);
+    const unlockedBefore = new Set(M.availableSides({ ...S, campaign: { ...c, done: c.done.slice(0, -1) } }).map(s => s.id));
+
+    if (thread.kind === 'side') {
+      c.side = null;
+      c.soFar = c.mainSoFar || '';
+      c.mainSoFar = '';
+      c.log.push({ id: uid('m'), role: 'marker', text: 'Side story complete', sub: thread.title });
+    } else {
+      c.soFar = '';
+      c.log.push({ id: uid('m'), role: 'marker', text: thread.label + ' complete', sub: thread.title });
+      const list = M.chapterList(S.story);
+      const next = list.find(x => !c.done.includes(x.chapter.id));
+      if (next) {
+        c.pos = { chapterId: next.chapter.id, beat: 0 };
+        c.log.push({ id: uid('m'), role: 'marker', text: `Act ${next.ai + 1} · Chapter ${next.ci + 1}`, sub: next.chapter.title });
+      } else {
+        c.finished = true;
+        c.log.push({ id: uid('m'), role: 'marker', text: 'The story is complete', sub: 'The city lives on' });
+      }
+    }
+    M.availableSides(S).filter(s => !unlockedBefore.has(s.id)).forEach(s =>
+      c.log.push({ id: uid('m'), role: 'marker', text: 'A side story is open', sub: s.title + ' — follow it from the Chronicle' }));
+    await flush('campaign');
+    if (current === 'play') { renderPlayHead(); renderFeed(); }
+    toast('Chapter saved to memory.', 'success');
+  }
+
+  async function undoLastTurn(silent) {
+    const c = S.campaign;
+    let ni = -1;
+    for (let i = c.log.length - 1; i >= 0; i--) if (c.log[i].role === 'narrator' && c.log[i].before) { ni = i; break; }
+    if (ni < 0) return null;
+    if (!silent && !await confirmDialog('Undo the last turn? Its effects on the chronicle are undone too.', 'Undo')) return null;
+    const cut = ni > 0 && c.log[ni - 1].role === 'god' ? ni - 1 : ni;
+    const god = c.log[cut].role === 'god' ? c.log[cut] : null;
+    const log = c.log.slice(0, cut);
+    log.forEach(e => { /* entries summarized later than the snapshot stay summarized; harmless */ });
+    S.campaign = { ...JSON.parse(c.log[ni].before), log };
+    await flush('campaign');
+    renderers.play();
+    return god || { kind: 'continue' };
+  }
+
+  function setMode(m) {
+    mode = MODES[m] ? m : 'free';
+    $$('#action-chips [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+    $('#god-input').placeholder = MODES[mode].ph;
+    $('#weather-opts').classList.toggle('open', mode === 'weather');
+  }
+
+  function bindPlay() {
+    $('#action-chips').innerHTML = Object.entries(MODES).map(([k, m]) => `<button class="chip" data-mode="${k}"><span>${m.icon}</span>${m.label}</button>`).join('');
+    $('#weather-opts').innerHTML = WEATHER.map(w => `<button class="chip small" data-weather="${esc(w)}">${esc(w)}</button>`).join('');
+    setMode('free');
+
+    $('#action-chips').addEventListener('click', e => {
+      const b = e.target.closest('[data-mode]');
+      if (b) { setMode(b.dataset.mode === mode && mode !== 'free' ? 'free' : b.dataset.mode); $('#god-input').focus({ preventScroll: true }); }
+    });
+    $('#weather-opts').addEventListener('click', e => {
+      const b = e.target.closest('[data-weather]');
+      if (b) { $('#god-input').value = b.dataset.weather; autoGrow($('#god-input')); }
+    });
+    const input = $('#god-input');
+    input.addEventListener('input', () => autoGrow(input));
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); send(); }
+    });
+    $('#btn-send').addEventListener('click', send);
+    $('#btn-continue').addEventListener('click', () => takeTurn({ kind: S.campaign.log.length ? 'continue' : 'begin' }));
+    $('#btn-stop').addEventListener('click', () => abortCtl && abortCtl.abort());
+    $('#btn-chronicle').addEventListener('click', () => openChronicle());
+    $('#faith-chip').addEventListener('click', () => openChronicle('faith'));
+
+    const feed = $('#feed');
+    feed.addEventListener('scroll', () => { stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80; }, { passive: true });
+    feed.addEventListener('click', async e => {
+      if (e.target.closest('[data-begin]')) return takeTurn({ kind: 'begin' });
+      if (e.target.closest('[data-more]')) { feedLimit += 80; const h = feed.scrollHeight; renderFeed(); feed.scrollTop = feed.scrollHeight - h; return; }
+      if (busy) return;
+      if (e.target.closest('[data-undo]')) { const g = await undoLastTurn(); if (g && g.text) { input.value = g.text; setMode(g.mode); autoGrow(input); } return; }
+      if (e.target.closest('[data-retry]')) { const g = await undoLastTurn(true); if (g) takeTurn({ kind: g.kind, mode: g.mode, text: g.text }); }
+    });
+  }
+
+  function send() {
+    if (busy) return;
+    const input = $('#god-input');
+    const text = input.value.trim();
+    if (!text) {
+      input.classList.remove('nudge'); void input.offsetWidth; input.classList.add('nudge');
+      toast('Write what you do, or tap Continue to let the story move on.');
+      return;
+    }
+    input.value = ''; autoGrow(input);
+    const m = mode;
+    setMode('free');
+    takeTurn({ kind: 'action', mode: m, text });
+  }
+
+  /* ================= Chronicle (memory) sheet ================= */
+  let chronTab = 'path';
+  function openChronicle(tab) {
+    if (tab) chronTab = tab;
+    renderChronicle();
+    $('#chronicle').classList.add('open');
+    $('#sheet-overlay').classList.add('open');
+  }
+  function closeChronicle() {
+    $('#chronicle').classList.remove('open');
+    $('#sheet-overlay').classList.remove('open');
+  }
+
+  function renderChronicle() {
+    const c = S.campaign, tr = c.tracker, t = M.currentThread(S);
+    $$('#chron-tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === chronTab));
+    const del = (list, i) => `<button class="x" data-del-item="${list}:${i}" aria-label="Remove">×</button>`;
+    const empty = s => `<p class="muted small">${s}</p>`;
+    let h = '';
+    if (chronTab === 'path') {
+      const beats = t ? M.beatsOf(t.obj) : [];
+      const sides = M.availableSides(S);
+      const allHints = [...M.chapterList(S.story).flatMap(x => x.chapter.hints || []), ...(S.story.sideStories || []).flatMap(s => s.hints || [])];
+      h = `<h4>${t ? esc(t.label) + ' — ' + esc(t.title) : c.finished ? 'The story is complete' : 'No chapter'}</h4>
+        <ol class="beats">${beats.map((b, i) => `<li class="${i < t.beat ? 'done' : i === t.beat ? 'now' : ''}">${esc(b)}</li>`).join('')}</ol>
+        ${t ? `<button class="btn soft small" data-finish>Finish this ${t.kind === 'side' ? 'side story' : 'chapter'} now</button>` : ''}
+        ${c.side ? '<button class="btn ghost small" data-leave-side>Pause side story, back to main quest</button>' : ''}
+        <h4>Side stories</h4>
+        ${sides.length ? sides.map(s => `<div class="side-row"><div><b>${esc(s.title)}</b><p class="small muted">${esc(s.summary)}</p></div>${c.side && c.side.id === s.id ? '<span class="tag now">now</span>' : c.side ? '' : `<button class="btn soft small" data-follow="${s.id}">Follow</button>`}</div>`).join('') : empty('None open yet. They unlock as chapters finish.')}
+        <h4>Clues revealed</h4>
+        ${c.revealed.length ? '<ul class="plain">' + c.revealed.map(id => allHints.find(x => x.id === id)).filter(Boolean).map(x => `<li>${esc(x.text)}</li>`).join('') + '</ul>' : empty('None yet.')}
+        <h4>This part so far <small class="muted">(running summary)</small></h4>
+        <textarea class="mem" data-edit="soFar" rows="3" placeholder="Filled in automatically when a chapter grows long.">${esc(c.soFar)}</textarea>
+        <h4>Story so far <small class="muted">(chapter summaries, editable)</small></h4>
+        ${c.summaries.length ? c.summaries.map((s, i) => `<div class="sum"><div class="sum-h"><b>${esc(s.title)}</b>${del('summaries', i)}</div><textarea class="mem" data-edit="summary:${i}" rows="3">${esc(s.text)}</textarea></div>`).join('') : empty('A summary is written automatically at the end of each chapter.')}
+        <div class="danger-zone"><button class="btn ghost danger small" data-restart>Start the story over</button></div>`;
+    } else if (chronTab === 'people') {
+      h = `<h4>Characters met</h4>${tr.met.length ? '<ul class="items">' + tr.met.map((m, i) => `<li><div><b>${esc(m.name)}</b>${m.note ? ' — ' + esc(m.note) : ''}<small>${esc(m.where || '')}</small></div>${del('met', i)}</li>`).join('') + '</ul>' : empty('Nobody yet.')}
+        <h4>The fallen</h4>${tr.deaths.length ? '<ul class="items">' + tr.deaths.map((d, i) => `<li><div><b>${esc(d.name)}</b>${d.how ? ' — ' + esc(d.how) : ''}<small>${esc(d.where || '')}</small></div>${del('deaths', i)}</li>`).join('') + '</ul>' : empty('No deaths. May it stay that way.')}`;
+    } else if (chronTab === 'promises') {
+      h = `<h4>Promises</h4>${tr.promises.length ? '<ul class="items">' + tr.promises.map((p, i) => `<li><div>${esc(p.text)}</div><select data-promise="${i}">${['open', 'kept', 'broken'].map(s => `<option${s === p.status ? ' selected' : ''}>${s}</option>`).join('')}</select>${del('promises', i)}</li>`).join('') + '</ul>' : empty('No promises yet. The narrator records them when you make one.')}
+        <form class="add-row" data-add="promises"><input placeholder="Add a promise by hand" maxlength="200"><button class="btn soft small">Add</button></form>`;
+    } else if (chronTab === 'city') {
+      h = `<h4>Weather</h4><input class="mem" data-edit="weather" value="${esc(c.city.weather)}">
+        <h4>Lasting changes</h4>${tr.changes.length ? '<ul class="items">' + tr.changes.map((x, i) => `<li><div>${esc(x.text)}<small>${esc(x.where || '')}</small></div>${del('changes', i)}</li>`).join('') + '</ul>' : empty('The city is as it was.')}
+        <form class="add-row" data-add="changes"><input placeholder="Add a change by hand" maxlength="200"><button class="btn soft small">Add</button></form>`;
+    } else if (chronTab === 'faith') {
+      h = `<div class="faith-big">${faithBar(tr.faith)}</div>
+        <h4>How the people feel about you</h4><input class="mem" data-edit="mood" value="${esc(tr.mood)}">
+        <h4>Recent shifts</h4>${tr.faithLog.length ? '<ul class="items">' + tr.faithLog.slice().reverse().slice(0, 30).map(f => `<li><div><b class="${f.delta > 0 ? 'up' : 'down'}">${f.delta > 0 ? '+' : ''}${f.delta}</b> ${esc(f.reason || '')}</div></li>`).join('') + '</ul>' : empty('Nothing yet.')}`;
+    } else if (chronTab === 'memory') {
+      const b = lastBuilt;
+      h = `<p class="small muted">What the narrator was sent on the last turn. Limit: ${(Number(S.settings.contextChars)).toLocaleString()} characters (change it in Settings).</p>
+        ${b ? `<div class="meter"><i style="width:${Math.min(100, b.total / b.budget * 100)}%"></i></div>
+        <p class="small">${b.total.toLocaleString()} of ${b.budget.toLocaleString()} characters</p>
+        <ul class="items">${b.report.map(r => `<li><div><b>${esc(r.name)}</b><small>${r.dropped ? 'left out (no room)' : r.chars.toLocaleString() + ' chars' + (r.trimmed ? ' · trimmed' : '')}</small></div></li>`).join('')}</ul>
+        <p class="small">Lore pulled in: ${b.lore.length ? b.lore.map(e => esc(e.name)).join(', ') : 'none'}</p>
+        <details class="raw"><summary>View the full prompt</summary><pre>${esc(b.messages.map(m => `── ${m.role.toUpperCase()} ──\n${m.content}`).join('\n\n'))}</pre></details>`
+        : empty('Play a turn first.')}
+        <button class="btn soft small" data-preview>Preview the next prompt</button>`;
+    }
+    $('#chron-body').innerHTML = h;
+    growAll($('#chron-body'));
+  }
+
+  function bindChronicle() {
+    $('#sheet-overlay').addEventListener('click', closeChronicle);
+    $('#chron-close').addEventListener('click', closeChronicle);
+    $('#chron-tabs').addEventListener('click', e => {
+      const b = e.target.closest('[data-tab]');
+      if (b) { chronTab = b.dataset.tab; renderChronicle(); $('#chron-body').scrollTop = 0; }
+    });
+    const body = $('#chron-body');
+    body.addEventListener('input', e => {
+      const t = e.target, c = S.campaign;
+      if (t.tagName === 'TEXTAREA') autoGrow(t);
+      const k = t.dataset.edit;
+      if (!k) return;
+      if (k === 'soFar') c.soFar = t.value;
+      else if (k === 'weather') c.city.weather = t.value;
+      else if (k === 'mood') c.tracker.mood = t.value;
+      else if (k.startsWith('summary:')) c.summaries[+k.split(':')[1]].text = t.value;
+      save('campaign');
+      if (current === 'play') renderPlayHead();
+    });
+    body.addEventListener('change', e => {
+      if (e.target.dataset.promise) { S.campaign.tracker.promises[+e.target.dataset.promise].status = e.target.value; save('campaign'); }
+    });
+    body.addEventListener('submit', e => {
+      e.preventDefault();
+      const f = e.target, v = $('input', f).value.trim();
+      if (!v) return;
+      const c = S.campaign;
+      if (f.dataset.add === 'promises') c.tracker.promises.push({ text: v, status: 'open', turn: c.turn });
+      if (f.dataset.add === 'changes') c.tracker.changes.push({ text: v, where: 'added by hand', turn: c.turn });
+      save('campaign'); renderChronicle();
+    });
+    body.addEventListener('click', async e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const c = S.campaign;
+      if (b.dataset.delItem) {
+        const [list, i] = b.dataset.delItem.split(':');
+        (list === 'summaries' ? c.summaries : c.tracker[list]).splice(+i, 1);
+        save('campaign'); renderChronicle(); return;
+      }
+      if (busy && (b.dataset.follow || 'finish' in b.dataset || 'leaveSide' in b.dataset || 'restart' in b.dataset)) { toast('Wait for the narrator to finish.'); return; }
+      if (b.dataset.follow) {
+        const s = M.findSide(S.story, b.dataset.follow);
+        c.mainSoFar = c.soFar; c.soFar = '';
+        c.side = { id: s.id, beat: 0 };
+        c.log.push({ id: uid('m'), role: 'marker', text: 'Side story', sub: s.title });
+        await flush('campaign'); closeChronicle(); go('play'); renderers.play();
+        toast('Tap Continue to begin the side story.');
+      } else if ('leaveSide' in b.dataset) {
+        const s = M.findSide(S.story, c.side.id);
+        c.side = null; c.soFar = c.mainSoFar || ''; c.mainSoFar = '';
+        c.log.push({ id: uid('m'), role: 'marker', text: 'Back to the main quest', sub: s ? s.title + ' is paused' : '' });
+        await flush('campaign'); renderChronicle(); renderers.play();
+      } else if ('finish' in b.dataset) {
+        const t = M.currentThread(S);
+        if (!t || !await confirmDialog(`Close "${t.title}" now and write its summary?`, 'Finish')) return;
+        closeChronicle();
+        setBusy(true);
+        try { await completeThread(t); } finally { setBusy(false); }
+      } else if ('restart' in b.dataset) {
+        if (!await confirmDialog('Start the story over? Progress, chronicle and story log are erased. Your world and story map stay.', 'Start over', true)) return;
+        S.campaign = M.newCampaign(S.story);
+        await flush('campaign'); closeChronicle(); renderers.play();
+      } else if ('preview' in b.dataset) {
+        const built = M.buildPrompt(S, { kind: 'continue' });
+        lastBuilt = { ...built, at: Date.now() };
+        renderChronicle();
+      }
+    });
+  }
+
+  /* ================= Settings ================= */
+  renderers.settings = () => {
+    const s = S.settings;
+    const sel = $('#set-provider');
+    sel.innerHTML = Object.entries(CFG.providers).map(([k, p]) => `<option value="${k}"${k === s.provider ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+    renderProviderFields();
+    $('#set-temp').value = s.temperature;
+    $('#set-temp-v').textContent = Number(s.temperature).toFixed(2);
+    $('#set-ctx').value = s.contextChars;
+    $('#set-ctx-v').textContent = `${Number(s.contextChars).toLocaleString()} chars ≈ ${Math.round(s.contextChars / 4).toLocaleString()} tokens`;
+    $$('[data-len]').forEach(b => b.classList.toggle('on', b.dataset.len === s.replyLength));
+    $$('[data-motion]').forEach(b => b.classList.toggle('on', b.dataset.motion === s.motion));
+    const last = Number(localStorage.getItem(CFG.dbName + ':last-backup') || 0);
+    $('#last-backup').textContent = last ? 'Last backup: ' + new Date(last).toLocaleString() : 'No backup made yet.';
+  };
+
+  function renderProviderFields() {
+    const s = S.settings, p = CFG.providers[s.provider];
+    const isDemo = s.provider === 'demo';
+    $('#key-field').hidden = isDemo;
+    $('#model-field').hidden = isDemo;
+    $('#demo-note').hidden = !isDemo;
+    $('#key-label').textContent = `${p.name} API key`;
+    $('#set-key').placeholder = p.keyHint;
+    $('#set-key').value = s.apiKeys[s.provider] || '';
+    $('#set-model').value = s.models[s.provider] || p.models[0] || '';
+    $('#model-list').innerHTML = p.models.map(m => `<option value="${esc(m)}">`).join('');
+  }
+
+  function bindSettings() {
+    const s = () => S.settings;
+    $('#set-provider').addEventListener('change', e => { s().provider = e.target.value; renderProviderFields(); save('settings', 0); });
+    $('#set-key').addEventListener('input', e => { s().apiKeys[s().provider] = e.target.value.trim(); save('settings'); });
+    $('#set-model').addEventListener('input', e => { s().models[s().provider] = e.target.value.trim(); save('settings'); });
+    $('#key-eye').addEventListener('click', () => { const k = $('#set-key'); k.type = k.type === 'password' ? 'text' : 'password'; });
+    $('#set-temp').addEventListener('input', e => { s().temperature = Number(e.target.value); $('#set-temp-v').textContent = s().temperature.toFixed(2); save('settings'); });
+    $('#set-ctx').addEventListener('input', e => { s().contextChars = Number(e.target.value); renderers.settings(); save('settings'); });
+    $('#screen-settings').addEventListener('click', async e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.len) { s().replyLength = b.dataset.len; save('settings', 0); renderers.settings(); }
+      else if (b.dataset.motion) { s().motion = b.dataset.motion; save('settings', 0); applyMotion(); renderers.settings(); }
+      else if (b.id === 'btn-export') exportBackup();
+      else if (b.id === 'btn-import') $('#import-file').click();
+      else if (b.id === 'btn-reset-world') {
+        if (await confirmDialog('Replace your world bible with the sample world?', 'Replace', true)) { S.world = clone(window.SOLWYN_SAMPLE.world); await flush('world'); toast('World reset to the sample.'); }
+      } else if (b.id === 'btn-reset-story') {
+        if (await confirmDialog('Replace your story map with the sample story? Your story progress will also restart.', 'Replace', true)) {
+          S.story = clone(window.SOLWYN_SAMPLE.story); S.campaign = M.newCampaign(S.story);
+          await Promise.all([flush('story'), flush('campaign')]); toast('Story map reset to the sample.');
+        }
+      } else if (b.id === 'btn-wipe') {
+        if (await confirmDialog('Erase EVERYTHING saved by this site in this browser, including your API keys? Make a backup first.', 'Erase all', true)) {
+          await Store.clear(); location.hash = ''; location.reload();
+        }
+      }
+    });
+    $('#import-file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importBackup(f); });
+  }
+
+  /* ================= Backups ================= */
+  async function exportBackup() {
+    flushAll();
+    const { apiKeys, ...safeSettings } = S.settings;
+    const data = { app: 'solwyn', version: 1, exportedAt: new Date().toISOString(), title: CFG.title,
+      world: S.world, story: S.story, campaign: S.campaign, settings: safeSettings };
+    const json = JSON.stringify(data, null, 2);
+    const name = `solwyn-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const mark = () => { localStorage.setItem(CFG.dbName + ':last-backup', Date.now()); renderers.settings(); };
+    // Mobile browsers (Opera GX, iOS) often ignore downloads; use the share sheet when possible.
+    try {
+      const file = new File([json], name, { type: 'application/json' });
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Solwyn backup' });
+        mark(); toast('Backup ready. Choose "Save to Files".', 'success');
+        return;
+      }
+    } catch (err) { if (err && err.name === 'AbortError') return; }
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    mark(); toast('Backup downloaded.', 'success');
+  }
+
+  async function importBackup(file) {
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || data.app !== 'solwyn' || !data.world || !Array.isArray(data.world.entries) || !data.story || !Array.isArray(data.story.acts)) {
+        throw new Error('This is not a Solwyn backup file.');
+      }
+      if (!await confirmDialog('Import this backup? It replaces your current world, story map and progress. Your API keys are kept.', 'Import', true)) return;
+      S.world = data.world;
+      S.story = { finale: { title: '', notes: '' }, sideStories: [], ...data.story };
+      S.campaign = data.campaign && Array.isArray(data.campaign.log) ? data.campaign : M.newCampaign(S.story);
+      if (data.settings) S.settings = { ...S.settings, ...data.settings, apiKeys: S.settings.apiKeys, models: { ...S.settings.models, ...(data.settings.models || {}) } };
+      await Store.setMany({ world: S.world, story: S.story, campaign: S.campaign, settings: S.settings });
+      applyMotion();
+      renderers[current] && renderers[current]();
+      toast('Backup imported.', 'success');
+    } catch (err) {
+      toast('Import failed: ' + err.message, 'error', 6000);
+    }
+  }
+
+  /* ================= Boot ================= */
+  window.SOLWYN_DEBUG = { lastPrompt: null };
+  window.SOLWYN = { S, go, takeTurn };
+  init().catch(err => { console.error(err); document.body.innerHTML = `<p style="padding:2rem;color:#fff">Could not start: ${esc(err.message)}</p>`; });
+})();

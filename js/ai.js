@@ -128,7 +128,7 @@ window.AI = (() => {
     const act = c.action;
     const p1 = act
       ? `The city feels it before anyone can name it. ${act.mode === 'weather' ? 'The sky shifts over the rooftops' : 'A warm hush rolls through ' + place}, and ${who} stops mid-step, one hand pressed to their chest. *Something answered.*`
-      : `Dusk settles over ${c.city || 'the city'} in soft layers of rose and gold. Trams hum along their wires, and petals drift down ${place} like slow snow.`;
+      : `Evening settles over ${c.city || 'the city'} in soft layers of blue and gold. Cable cars hum along their wires, and a few slow snowflakes drift down ${place}.`;
     const p2 = `"Did you feel that?" ${who} whispers to no one in particular. Nearby, a lantern seller laughs it off, but she keeps glancing at the sky.`;
     const p3 = c.beat ? `Somewhere in the city, the story leans forward: ${c.beat.replace(/\.$/, '')}.` : 'The evening goes on, a little brighter than before.';
     const tags = ['[[FAITH: +' + (act ? 4 : 1) + ' | ' + (act ? 'the people noticed a sign' : 'a calm evening') + ']]'];

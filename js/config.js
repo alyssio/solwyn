@@ -4,9 +4,9 @@
    the page title, header and home screen all read from it.
    ============================================================ */
 window.SOLWYN_CONFIG = {
-  title: 'Solwyn: The Afterglow of the Sakura',
+  title: 'Solwyn',
   shortTitle: 'Solwyn',
-  tagline: 'Watch over a city of blossoms. Answer its prayers. Shape its fate.',
+  tagline: 'Watch over a city above the clouds. Answer its prayers. Shape its fate.',
 
   // Browser storage name. Changing it starts with empty data.
   dbName: 'solwyn',

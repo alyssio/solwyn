@@ -103,7 +103,7 @@ try {
   check('prompt has only the current chapter', p1.includes('First Prayer') && !p1.includes('Kai admits he has been dreaming'));
   check('prompt never contains finale notes', !p1.includes('Author only') && !p1.includes('endless, peaceful sleep'));
 
-  await evaluate(`document.querySelector('[data-mode=bless]').click(); const t = document.querySelector('#god-input'); t.value = 'I bless Mina at the Riverside Shrine with warm light.'; document.querySelector('#btn-send').click();`);
+  await evaluate(`document.querySelector('[data-mode=bless]').click(); const t = document.querySelector('#god-input'); t.value = 'I bless Mina at the Cliffside Shrine with warm light.'; document.querySelector('#btn-send').click();`);
   check('god action gets a reply', await waitFor(`SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').length === 2 && !document.querySelector('#screen-play.busy')`));
   const last = await evaluate(`return SOLWYN_DEBUG.lastPrompt.messages.at(-1).content`);
   check('god action is sent as a GOD ACTION', last.startsWith('GOD ACTION — Bless'));

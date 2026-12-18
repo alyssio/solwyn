@@ -4,7 +4,7 @@
 A story-mode roleplay site where you play a god and an AI narrator runs a city in Solwyn. It's plain HTML/CSS/JS with no backend and no build step.
 
 - **Home**: the title, where you are in the story, the people's faith in you, and which narrator is set up.
-- **World** (world bible editor): region, city, the wider planet, "you, the god", tone, rules, values, a **Never allowed** list, and entries for gods, factions, places and key characters (with "also called" names). Filled with a short sample: Blossom Harbor, a sakura harbor city with trams and lanterns.
+- **World** (world bible editor): region, city, the wider planet, "you, the god", tone, rules, values, a **Never allowed** list, and entries for gods, factions, places and key characters (with "also called" names). Filled with a short sample: Highcrest, a modern snowy city on a high plateau above the clouds, with cable cars and an old observatory.
 - **Story** (story map editor): acts → chapters → beats, hints toward the finale (each with a private note on how it leads there), side stories that unlock after a chosen chapter, a secret finale card, and a "Threads to the finale" overview. Filled with a sample of 2 acts, 4 chapters and 2 side stories.
 - **Play**:
   - God actions: Speak, Answer a prayer, Bless, Punish, Weather (with quick picks), and Free text.
@@ -28,7 +28,7 @@ A story-mode roleplay site where you play a god and an AI narrator runs a city i
   - Lore lookup: when a name or alias comes up, that entry's full details are added to the prompt.
   - Each prompt is built from these pieces in priority order and trimmed to a size limit you can set (default 24,000 characters, about 6,000 tokens).
 - **Saving**: everything is saved in the browser (IndexedDB, with a localStorage fallback). In Settings you can export and import a backup. On phones, export uses the share sheet, like your current site.
-- **Look**: a dark dusk sky with slowly drifting glows, a few falling petals, frosted-glass panels, soft rounded shapes, screens that fade and glide into each other, a chronicle panel that slides up, and buttons that respond gently when tapped. Fonts are Outfit, Inter and Literata (for the story text). A "Light" motion setting turns the effects down.
+- **Look**: a soft winter-dawn sky (slate blue, misty blue, lilac, pale gold, snow white, icy blue) with slowly drifting glows, gently falling snow, frosted-glass panels, soft rounded shapes, screens that fade and glide into each other, a chronicle panel that slides up, and buttons that respond gently when tapped. Fonts are Outfit, Inter and Literata (for the story text). A "Light" motion setting turns the effects down.
 
 ## How to open it and try it
 1. Open `index.html` in the `solwyn` folder (in Downloads) in a browser. Double-clicking works because there's no build step.
@@ -60,10 +60,10 @@ https://github.com/alyssio/solwyn (private). It's completely separate from rolep
 12. **Undo/Retry** restore a saved snapshot of the whole chronicle, so undoing a turn also undoes its tracker changes and any chapter change.
 13. **Side stories**: you choose to follow one from the Chronicle. The main chapter pauses and resumes after the side story ends or when you pause it.
 14. **Chapters with no beats** never end on their own; use "Finish this chapter now" in the Chronicle.
-15. **Sample lore**: everyday English names (Blossom Harbor, Mina Hart, Kai, Dr. Hana Lee, Mayor Daniel Reyes) and a gentle-modern setting with trams and radios. Your god is "the Afterglow", taken from the site name.
+15. **Sample lore**: everyday English names (Highcrest, Mina Hart, Kai, Dr. Hana Lee, Mayor Daniel Reyes) in a modern winter mountain city. Your god is "the Dawnlight". Winter is the mood, not the plot.
 16. **Fonts load from Google Fonts** (free). If they fail to load, the browser's built-in fonts are used.
 17. **Dark theme only**. It suits the dusk look and phone reading at night.
-18. **Mobile performance**: animations only move or fade things (no animated blur), there are 6 petals on phones, glass blur is limited to the header, dock, nav and panels, and the story feed shows the last 80 entries with a "Show earlier" button.
+18. **Mobile performance**: animations only move or fade things (no animated blur), snow is 14 tiny flakes on phones (22 on bigger screens) that only move, never blur, glass blur is limited to the header, dock, nav and panels, and the story feed shows the last 80 entries with a "Show earlier" button.
 
 ## Not done yet / what I'd build next
 - Not done: hosting (left for you), app-install support (PWA), a light theme, images, and multiple saved campaigns.
@@ -79,4 +79,4 @@ https://github.com/alyssio/solwyn (private). It's completely separate from rolep
 - **An AI key**: paste your DeepSeek (or other) key in Settings. It's stored only in your browser.
 - **Hosting**: whenever you're ready (GitHub Pages works on a private repo only with a paid plan; Cloudflare Pages or Netlify are free).
 - **Your lore**: replace the sample in World and Story. Settings → Reset brings the sample back if you need it.
-- **Name**: if "Solwyn: The Afterglow of the Sakura" changes, edit `js/config.js`.
+- **Name**: if "Solwyn" changes, edit `js/config.js`.

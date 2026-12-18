@@ -84,13 +84,13 @@
 
   function applyMotion() {
     document.body.classList.toggle('light-motion', reducedMotion());
-    const box = $('#petals');
+    const box = $('#snow');
     box.innerHTML = '';
     if (reducedMotion()) return;
-    const n = innerWidth < 700 ? 6 : 9;
+    const n = innerWidth < 700 ? 14 : 22;
     for (let i = 0; i < n; i++) {
       const p = document.createElement('i');
-      p.style.cssText = `--x:${(i / n) * 100 + Math.random() * 8}vw;--d:${16 + Math.random() * 12}s;--delay:${-Math.random() * 20}s;--s:${0.6 + Math.random() * 0.6};--sway:${20 + Math.random() * 40}px`;
+      p.style.cssText = `--x:${(i / n) * 100 + Math.random() * 6}vw;--d:${20 + Math.random() * 16}s;--delay:${-Math.random() * 36}s;--s:${0.5 + Math.random() * 0.9};--sway:${12 + Math.random() * 28}px;--o:${0.35 + Math.random() * 0.45}`;
       box.appendChild(p);
     }
   }
@@ -368,12 +368,12 @@
   const MODES = {
     speak:   { icon: '❝', label: 'Speak',          ph: 'What do you say, and to whom?' },
     prayer:  { icon: '✧', label: 'Answer a prayer', ph: 'Whose prayer do you answer, and how?' },
-    bless:   { icon: '❀', label: 'Bless',          ph: 'Who or what do you bless?' },
+    bless:   { icon: '✺', label: 'Bless',          ph: 'Who or what do you bless?' },
     punish:  { icon: 'ϟ', label: 'Punish',         ph: 'Who do you punish, and why?' },
     weather: { icon: '☁', label: 'Weather',        ph: 'What weather do you bring?' },
     free:    { icon: '✎', label: 'Free',           ph: 'Do anything a god can do…' },
   };
-  const WEATHER = ['A warm golden sunset', 'Gentle spring rain', 'A gust of sakura wind', 'A distant thunderstorm', 'Soft morning mist', 'A clear, starry night'];
+  const WEATHER = ['A warm golden sunrise', 'Gentle snowfall', 'A calm sea of clouds', 'A distant blizzard', 'Soft morning mist', 'A clear, starry night'];
 
   function repairPosition() {
     const c = S.campaign, list = M.chapterList(S.story);

@@ -87,7 +87,7 @@ try {
   // 3. Story map renders
   await evaluate(`document.querySelector('#nav [data-go=story]').click()`);
   await sleep(300);
-  check('story map renders acts, chapters, side stories', await evaluate(`return document.querySelectorAll('#story-body details.act').length === 2 && document.querySelectorAll('#story-body details.side').length === 2`));
+  check('story map renders acts, chapters, side stories', await evaluate(`return document.querySelectorAll('#story-body details.act').length === 3 && document.querySelectorAll('#story-body details.side').length === 3`));
 
   // 4. Play screen sends a prompt (demo provider = fake AI response)
   await evaluate(`document.querySelector('#nav [data-go=settings]').click()`);
@@ -100,14 +100,14 @@ try {
   const p1 = await evaluate(`return SOLWYN_DEBUG.lastPrompt.messages[0].content`);
   check('prompt has world bible with edits', p1.includes('WORLD BIBLE') && p1.includes('Lantern Bay') && p1.includes('moon is always full'));
   check('prompt has never-allowed list', p1.includes('NEVER ALLOWED'));
-  check('prompt has only the current chapter', p1.includes('First Prayer') && !p1.includes('Kai admits he has been dreaming'));
-  check('prompt never contains finale notes', !p1.includes('Author only') && !p1.includes('endless, peaceful sleep'));
+  check('prompt has only the current chapter', p1.includes("The Sovereign's Report") && !p1.includes('A cable car stops dead'));
+  check('prompt never contains secret hint notes', !p1.includes('First symptom') && !p1.includes('Weiss has been hiding'));
 
-  await evaluate(`document.querySelector('[data-mode=bless]').click(); const t = document.querySelector('#god-input'); t.value = 'I bless Mina at the Cliffside Shrine with warm light.'; document.querySelector('#btn-send').click();`);
+  await evaluate(`document.querySelector('[data-mode=bless]').click(); const t = document.querySelector('#god-input'); t.value = 'I bless Theo Hale at the Grand Station with warm light.'; document.querySelector('#btn-send').click();`);
   check('god action gets a reply', await waitFor(`SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').length === 2 && !document.querySelector('#screen-play.busy')`));
   const last = await evaluate(`return SOLWYN_DEBUG.lastPrompt.messages.at(-1).content`);
   check('god action is sent as a GOD ACTION', last.startsWith('GOD ACTION — Bless'));
-  check('lore lookup pulled in Mina', await evaluate(`return SOLWYN_DEBUG.lastPrompt.lore.some(e => e.name === 'Mina Hart')`));
+  check('lore lookup pulled in Theo Hale', await evaluate(`return SOLWYN_DEBUG.lastPrompt.lore.some(e => e.name === 'Theo Hale')`));
   check('tracker updated (faith, met)', await evaluate(`const t = SOLWYN.S.campaign.tracker; return t.faith > 10 && t.met.length > 0`));
   check('prompt stays within size limit', await evaluate(`const p = SOLWYN_DEBUG.lastPrompt; return p.total <= p.budget`));
   check('tags hidden from story text', await evaluate(`return !document.querySelector('#feed').textContent.includes('[[')`));

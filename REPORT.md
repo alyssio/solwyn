@@ -4,7 +4,7 @@
 A story-mode roleplay site where you play a god and an AI narrator runs a city in Solwyn. It's plain HTML/CSS/JS with no backend and no build step.
 
 - **Home**: the title, where you are in the story, the people's faith in you, and which narrator is set up.
-- **World** (world bible editor): region, city, the wider planet, "you, the god", tone, rules, values, a **Never allowed** list, and entries for gods, factions, places and key characters (with "also called" names). Filled with a short sample: Highcrest, a modern snowy city on a high plateau above the clouds, with cable cars and an old observatory.
+- **World** (world bible editor): region, city, the wider planet, "you, the god", tone, rules, values, a **Never allowed** list, and entries for gods, factions, places and key characters (with "also called" names). Filled with a full starting world: Solwyn, a modern northern nation above the clouds, ruled by the Sovereign and her Nine Hands of the Pale Crown, under you, the One Above.
 - **Story** (story map editor): acts → chapters → beats, hints toward the finale (each with a private note on how it leads there), side stories that unlock after a chosen chapter, a secret finale card, and a "Threads to the finale" overview. Filled with a sample of 2 acts, 4 chapters and 2 side stories.
 - **Play**:
   - God actions: Speak, Answer a prayer, Bless, Punish, Weather (with quick picks), and Free text.
@@ -60,7 +60,7 @@ https://github.com/alyssio/solwyn (private). It's completely separate from rolep
 12. **Undo/Retry** restore a saved snapshot of the whole chronicle, so undoing a turn also undoes its tracker changes and any chapter change.
 13. **Side stories**: you choose to follow one from the Chronicle. The main chapter pauses and resumes after the side story ends or when you pause it.
 14. **Chapters with no beats** never end on their own; use "Finish this chapter now" in the Chronicle.
-15. **Sample lore**: everyday English names (Highcrest, Mina Hart, Kai, Dr. Hana Lee, Mayor Daniel Reyes) in a modern winter mountain city. Your god is "the Dawnlight". Winter is the mood, not the plot.
+15. **Sample lore**: real-world names (the Sovereign, the Nine Hands, the City Council, the Chapel, the Works Guild) in a modern winter nation. You are only ever "the One Above". The story is open-ended: Arc 1 (The Festival of the Oath) is written in detail, later arcs are loose ideas, and the finale slot is empty.
 16. **Fonts load from Google Fonts** (free). If they fail to load, the browser's built-in fonts are used.
 17. **Dark theme only**. It suits the dusk look and phone reading at night.
 18. **Mobile performance**: animations only move or fade things (no animated blur), snow is 14 tiny flakes on phones (22 on bigger screens) that only move, never blur, glass blur is limited to the header, dock, nav and panels, and the story feed shows the last 80 entries with a "Show earlier" button.

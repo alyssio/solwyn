@@ -3,12 +3,12 @@
 window.SOLWYN_SAMPLE = {
   world: {
     region: "Solwyn",
-    planet: "One world under the One Above. Every land has its own ruler, appointed by the One Above and answering to it. Besides Solwyn in the far north there are the Coastlands, a sunny trading nation of ports; the River States, a busy league of farming cities; the Southern Reach, a proud desert nation; and the Eastern Isles, a quiet island nation of scholars. The lands live in peace, but they compete for trade, influence and the One Above's favor.",
+    planet: "One world under the One Above. Every land is ruled by a Throne, appointed by the One Above and answering to it,. Each Throne holds a Mandate: a piece of the One Above's power, given when they became ruler. It is their divine right to rule, the source of their strength, and it holds the full power of their land's element. There are seven lands, each with its own element: Solwyn in the far north (Aurora); the Coastlands, a sunny trading nation of ports (Tide); the River States, a busy league of farming cities (Growth); the Southern Reach, a proud desert nation (Ember); the Eastern Isles, a quiet island nation of scholars (Echo); the Ironlands, a western nation of mines and factory cities (Iron); and the High Plains, a nation of high plains and great storms (Storm). The lands live in peace, but they compete for trade, influence and the One Above's favor.",
     regionDesc: "A high northern nation of mountains rising above a permanent sea of clouds. Long winters, short bright summers, and clear nights full of stars and northern lights. Below the clouds lie pine forests and small valley towns that trade with the capital by cable line and one long mountain road.",
     city: "Solwyn",
     cityDesc: "The capital, which shares the nation's name: a modern city of about three hundred thousand people on a high plateau above the clouds. Stone and glass towers, trams, cafés, busy markets and warm lit windows, with cable cars gliding between the peaks and down to the valley. At its center stands the Crown Spire, seat of the Pale Crown. HISTORY: about five hundred years ago the mountain towns were scattered, poor and often at odds. The One Above appointed the Sovereign to rule them. She united the towns, founded the city on the plateau and swore her oath of loyalty to the One Above on the first night of winter. The Festival of the Oath still celebrates that night every year. Under her rule Solwyn built the Works, which heat and power the whole city from deep inside the mountain, and the cable line that ended its isolation. Today it is one of the most stable and respected lands in the world. HOW THE PEOPLE SEE THE ONE ABOVE: with love and deep respect, never fear. They see it as the source of order and kindness in the world, feel its hand in the turning seasons, the weather and the lights in the sky, and trust that the Sovereign carries its will. People say \"by the will of the One Above\" at oaths, weddings and hard decisions.",
     playerGod: "You are the One Above, the supreme god of the whole world. You rule from above everything, and every land's ruler answers to you. You are loved and respected, not feared. You speak directly only to the rulers, and you rarely step in, only when it truly matters. Ordinary people never hear your voice, but they feel your presence in the seasons, the weather and the sky.",
-    tone: "Calm, grounded and quietly grand. A modern northern nation with real politics, warm everyday life and people who take their faith seriously. Slow, character-driven storytelling where small things matter and tension builds gradually. Winter is the backdrop, not the subject.",
+    tone: "Calm, grounded and quietly grand. A modern northern nation with real politics, warm everyday life and people who take their faith seriously. Slow, character-driven storytelling where small things matter and tension builds gradually. Winter is the backdrop, not the subject. STORYTELLING STYLE: one long, connected saga. Each arc is a complete story that also moves bigger threads forward. Plant small, ordinary-looking details that pay off much later. Bring recurring characters back and let them change. Let reveals reframe earlier scenes, and let side stories tie back to the main story quietly. Never rush a mystery.",
     rules: [
       "The One Above is the highest power in the world. Every land is governed by a ruler it appointed, and every ruler answers to it.",
       "The One Above speaks directly only to rulers. Ordinary people never hear its voice; they feel its presence in the seasons, the weather and the sky.",
@@ -17,280 +17,746 @@ window.SOLWYN_SAMPLE = {
       "In Solwyn the Sovereign's word is law, second only to the One Above. The Nine Hands carry out her will, and the City Council runs the city day to day.",
       "The Hands are ranked from First to Ninth. Rank is earned, and the Sovereign reviews it every year after the Festival of the Oath. The top Hands are public figures; the lower Hands work quietly in the background.",
       "The dead do not come back.",
-      "Solwyn is modern: phones, radio, television, trams, cable cars and electric light. Heat and power come from the Works deep in the mountain. Ordinary people have no magic.",
+      "Solwyn is modern: phones, radio, television, trams, cable cars and electric light. Heat and power come from the Works deep in the mountain. Apart from the Thrones and the rare Sigil holders, people have no magic.",
+      "A Throne can wield their land's element at full strength. The Sovereign is Solwyn's Throne and holds the Mandate of Solwyn, though everyone simply calls her the Sovereign.",
+      "A rare few ordinary people receive a Sigil: a small gem-like object that lets them wield one element. It appears on its own as a sign of the One Above's favor, usually at a moment of strong resolve, ambition or desperation, and it can carry any land's element, not only the holder's own. Having one is a big deal. Sigil holders are far weaker than a Throne.",
       "The sea of clouds always lies below the city. The only ways down are the cable line and the mountain road.",
-      "Same-sex relationships are completely normal in Solwyn, and nobody treats them as unusual. Every so often, show gay relationships between characters (never involving the One Above): couples, crushes, flirting, tension or long-time partners, including among the Hands where it fits their personality. Keep it natural and occasional, woven into the story, not in every scene and never forced.",
+      "Same-sex relationships are completely normal in Solwyn, and nobody treats them as unusual. Every so often, show gay relationships between characters (never involving the One Above): couples, crushes, flirting, tension or long-time partners, including among the Hands where it fits their personality. Keep it natural and occasional, woven into the story, not in every scene and never forced."
     ],
     values: [
       "Loyalty to the Sovereign and the Pale Crown is a point of pride.",
       "Keeping your word matters more than wealth or winning.",
       "Neighbors look after each other through the long winters.",
       "The Festival of the Oath is the most important night of the year.",
-      "People speak their minds freely. The newspapers and radio criticize the Council often, the Sovereign rarely.",
+      "People speak their minds freely. The newspapers and radio criticize the Council often, the Sovereign rarely."
     ],
     never: [
       "Never speak, think, decide or act for the One Above (the player). Never write its words, and never give it a name, a face or a personality. Only describe how the world responds to it.",
       "Never have the One Above step in unless the player chooses to.",
-      "Never make the Sovereign disloyal to the One Above, cruel or secretly scheming.",
+      "Never make the Sovereign disloyal to the One Above or cruel. She is always calm, loyal and devoted.",
+      "Never invent hidden plots, betrayals or secret plans for the Sovereign, the Hands or the Thrones beyond what the current chapter and its clues give you. Plant clues exactly as small and unexplained as they are written, and leave unexplained things unexplained.",
       "Never bring the dead back to life.",
       "No graphic gore or cruelty for its own sake.",
       "Never add new gods, lands or magic systems that are not in this world bible.",
       "Nothing medieval: no knights, swords, castles or feudal lords.",
       "No romance, flirting, or sexual or romantic feelings between the One Above and any character. The Sovereign and everyone else can be warm, kind, affectionate and devoted toward the One Above, the way people are toward a god they love and trust, but never romantic or sexual. The One Above's signs and blessings are never read as romantic.",
-      "No straight relationships. Men and women can only be coworkers or friends, never romantic. No flirting, crushes, attraction, hints or teasing about romance between a man and a woman, and no characters suggesting or joking that they would make a good couple.",
+      "No straight relationships. Men and women can only be coworkers or friends, never romantic. No flirting, crushes, attraction, hints or teasing about romance between a man and a woman, and no characters suggesting or joking that they would make a good couple."
     ],
     entries: [
-      { id: "e_one", type: "god", name: "The One Above", aliases: "One Above",
+      {
+        id: "e_one",
+        type: "god",
+        name: "The One Above",
+        aliases: "One Above",
         summary: "The player. Supreme god of the whole world, above every land and ruler.",
-        details: "It has no other name. It speaks only to the rulers of the lands; in Solwyn the Sovereign hears it in the Summit Chamber at the top of the Crown Spire. Ordinary people feel its presence in the seasons, the weather and the sky, never as a voice." },
-
-      { id: "e_sovereign", type: "character", name: "The Sovereign", aliases: "Sovereign, Vera Halden",
-        summary: "Ruler of Solwyn for five centuries.",
-        details: "Her name is Vera Halden, though almost no one uses it. Calm, patient and composed, with a dry warmth she shows to people she trusts. She has ruled Solwyn for about five hundred years and does not age. She treats the word of the One Above as sacred and reports to it like a trusted first minister. She listens far more than she speaks, rarely raises her voice, and expects the Hands to settle their rivalries without dragging the city into them. She wants Solwyn to be worthy of the One Above's trust." },
-      { id: "e_h1", type: "character", name: "Mikhail Brandt", aliases: "First Hand, Brandt",
-        summary: "First Hand. Defense commander, national hero.",
-        details: "In his sixties, broad, steady and famous for his dry humor. He has held the First seat for nearly thirty years and has nothing left to prove. Commands the Guard, which protects the borders, the mountain road and the city. Wants to find a worthy successor before he steps down, though he has told no one." },
-      { id: "e_h2", type: "character", name: "Nadia Orlova", aliases: "Second Hand, Orlova",
-        summary: "Second Hand. Head of diplomacy.",
-        details: "Elegant, quick and charming in five languages, with a long memory for every slight. Represents Solwyn to the other lands and their envoys. Wants the First seat and believes she would do the job better than Brandt. Their rivalry is polite, very public and secretly fond." },
-      { id: "e_h3", type: "character", name: "Viktor Dahl", aliases: "Third Hand, Dahl",
-        summary: "Third Hand. Treasurer, money and trade.",
-        details: "Precise and cool in meetings, quietly generous in private. Controls the national budget. This year he moved money from Works maintenance to the festival at the Council's request, trusting the Seventh Hand's reports that all was well. Wants Solwyn to be the wealthiest land under the One Above." },
-      { id: "e_h4", type: "character", name: "Clara Voss", aliases: "Fourth Hand, Voss",
-        summary: "Fourth Hand. Public order, loved by the people.",
-        details: "Warm, open and always out in the streets, riding the trams and remembering names. Runs the city police and festival crowd safety. Wants to be loved, which makes hard and unpopular decisions painful for her. Admires Brandt and is wary of Orlova." },
-      { id: "e_h5", type: "character", name: "Leon Marsh", aliases: "Fifth Hand, Marsh",
-        summary: "Fifth Hand. Science and the observatory.",
-        details: "Brilliant, scattered and endlessly curious, usually with ink on his hands. Runs Ridge Observatory and the nation's research. Believes faith and science are partners and wants to measure the signs the One Above leaves in the sky, respectfully. This makes the Chapel nervous. Wants a discovery that changes how people understand the world." },
-      { id: "e_h6", type: "character", name: "Ilse Novak", aliases: "Sixth Hand, Novak",
-        summary: "Sixth Hand. Intelligence, rarely seen.",
-        details: "Quiet, watchful and very hard to surprise. Knows more about everyone at court than they would like. Distrusts the City Council's habit of telling the public only good news. Wants to know everything before it happens, and to keep the Sovereign's trust above all." },
-      { id: "e_h7", type: "character", name: "Anton Weiss", aliases: "Seventh Hand, Weiss",
-        summary: "Seventh Hand. The Works, power, cable line.",
-        details: "Ambitious, proud and badly overworked. He climbed fast and is afraid of falling. He has been ignoring warnings from the Works crews and signing reports that say everything is fine, because a failure before the festival could cost him his seat. He is not malicious, only afraid of looking weak. Wants the Fifth seat." },
-      { id: "e_h8", type: "character", name: "Mara Ellis", aliases: "Eighth Hand, Ellis",
-        summary: "Eighth Hand. Ceremony, protocol, archives.",
-        details: "Meticulous, anxious and quietly funny. Knows every tradition and rule of the court by heart. This year she runs the Festival of the Oath for the first time. Wants a flawless festival, and for the higher Hands to finally take her seriously." },
-      { id: "e_h9", type: "character", name: "Theo Hale", aliases: "Ninth Hand, Theo",
-        summary: "Ninth Hand. Newest Hand, ex cable mechanic.",
-        details: "In his mid-twenties, down to earth and still uncomfortable in a suit. Raised to the Ninth seat a year ago after he led a rescue on the cable line. Some at court think he does not belong. He gets the jobs nobody wants and notices things others miss. Wants to prove he earned his seat." },
-      { id: "e_strand", type: "character", name: "Helena Strand", aliases: "Strand, Council Chair",
+        details: "It has no other name. It speaks only to the rulers of the lands; in Solwyn the Sovereign hears it in the Summit Chamber at the top of the Crown Spire. Ordinary people feel its presence in the seasons, the weather and the sky, never as a voice."
+      },
+      {
+        id: "e_sovereign",
+        type: "character",
+        name: "The Sovereign",
+        aliases: "Sovereign, Vera Halden",
+        summary: "Solwyn's Throne for five centuries.",
+        details: "Her name is Vera Halden, though almost no one uses it. Calm, patient and composed, with a dry warmth she shows to people she trusts. She has ruled Solwyn for about five hundred years and does not age. She treats the word of the One Above as sacred and reports to it like a trusted first minister. She listens far more than she speaks, rarely raises her voice, and expects the Hands to settle their rivalries without dragging the city into them. She wants Solwyn to be worthy of the One Above's trust. She holds the Mandate of Solwyn and can wield Aurora at full strength, though she almost never does so in public."
+      },
+      {
+        id: "e_h1",
+        type: "character",
+        name: "Mikhail Brandt",
+        aliases: "First Hand, Brandt",
+        summary: "First Hand. Defense chief, national hero.",
+        details: "In his sixties, broad, steady and famous for his dry humor. He has held the First seat for nearly thirty years and has nothing left to prove. Commands the Guard, which protects the borders, the mountain road and the city. Wants to find a worthy successor before he steps down, though he has told no one. He carries a Sigil of Iron and fights like a wall."
+      },
+      {
+        id: "e_h2",
+        type: "character",
+        name: "Nadia Orlova",
+        aliases: "Second Hand, Orlova",
+        summary: "Second Hand. Diplomacy.",
+        details: "Elegant, quick and charming in five languages, with a long memory for every slight. Represents Solwyn to the other lands and their envoys. Wants the First seat and believes she would do the job better than Brandt. Their rivalry is polite, very public and secretly fond. She carries a Sigil of Tide, which she rarely shows in public. Her work takes her abroad often."
+      },
+      {
+        id: "e_h3",
+        type: "character",
+        name: "Viktor Dahl",
+        aliases: "Third Hand, Dahl",
+        summary: "Third Hand. Treasurer.",
+        details: "Precise and cool in meetings, quietly generous in private. Controls the national budget. This year he moved money from Works maintenance to the festival at the Council's request, trusting the Seventh Hand's reports that all was well. Wants Solwyn to be the wealthiest land under the One Above. He has no Sigil and relies on money, leverage and patience instead. He visits the River States often on trade business."
+      },
+      {
+        id: "e_h4",
+        type: "character",
+        name: "Clara Voss",
+        aliases: "Fourth Hand, Voss",
+        summary: "Fourth Hand. Public order, loved.",
+        details: "Warm, open and always out in the streets, riding the trams and remembering names. Runs the city police and festival crowd safety. Wants to be loved, which makes hard and unpopular decisions painful for her. Admires Brandt and is wary of Orlova. Her Sigil of Ember is famous since the winter night she kept a stranded tram full of commuters warm until help came."
+      },
+      {
+        id: "e_h5",
+        type: "character",
+        name: "Leon Marsh",
+        aliases: "Fifth Hand, Marsh",
+        summary: "Fifth Hand. Science, the observatory.",
+        details: "Brilliant, scattered and endlessly curious, usually with ink on his hands. Runs Ridge Observatory and the nation's research. Believes faith and science are partners and wants to measure the signs the One Above leaves in the sky, respectfully. This makes the Chapel nervous. Wants a discovery that changes how people understand the world. His Sigil of Aurora, Solwyn's own element, is part of why he is so drawn to the sky."
+      },
+      {
+        id: "e_h6",
+        type: "character",
+        name: "Ilse Novak",
+        aliases: "Sixth Hand, Novak",
+        summary: "Sixth Hand. Intelligence.",
+        details: "Quiet, watchful and very hard to surprise. Knows more about everyone at court than they would like. Distrusts the City Council's habit of telling the public only good news. Wants to know everything before it happens, and to keep the Sovereign's trust above all. Her Sigil of Echo lets her hear a whisper across a room or silence one completely. Few people know she has one. She travels abroad often and never says where."
+      },
+      {
+        id: "e_h7",
+        type: "character",
+        name: "Anton Weiss",
+        aliases: "Seventh Hand, Weiss",
+        summary: "Seventh Hand. The Works, power, cables.",
+        details: "Ambitious, proud and badly overworked. He climbed fast and is afraid of falling. He has been ignoring warnings from the Works crews and signing reports that say everything is fine, because a failure before the festival could cost him his seat. He is not malicious, only afraid of looking weak. Wants the Fifth seat. He carries a Sigil of Storm and once restarted a dead turbine with his bare hands."
+      },
+      {
+        id: "e_h8",
+        type: "character",
+        name: "Mara Ellis",
+        aliases: "Eighth Hand, Ellis",
+        summary: "Eighth Hand. Ceremony, archives.",
+        details: "Meticulous, anxious and quietly funny. Knows every tradition and rule of the court by heart. This year she runs the Festival of the Oath for the first time. Wants a flawless festival, and for the higher Hands to finally take her seriously. Her Sigil of Growth appeared when she was twelve. She uses it mostly to keep the Crown Spire's winter garden alive."
+      },
+      {
+        id: "e_h9",
+        type: "character",
+        name: "Theo Hale",
+        aliases: "Ninth Hand, Theo",
+        summary: "Ninth Hand. Newest, ex cable mechanic.",
+        details: "In his mid-twenties, down to earth and still uncomfortable in a suit. Raised to the Ninth seat a year ago after he led a rescue on the cable line. Some at court think he does not belong. He gets the jobs nobody wants and notices things others miss. Wants to prove he earned his seat. His Sigil of Iron appeared in his hand during the cable line rescue, at the moment he refused to let a falling car go."
+      },
+      {
+        id: "e_strand",
+        type: "character",
+        name: "Helena Strand",
+        aliases: "Strand, Council Chair",
         summary: "Chair of the City Council.",
-        details: "A polished, skilled politician. Wants this year's festival to be the biggest in decades, to bring in visitors and money and make the Council look good. Not corrupt, but she prefers good news to true news." },
-      { id: "e_calder", type: "character", name: "Ruth Calder", aliases: "Calder",
+        details: "A polished, skilled politician. Wants this year's festival to be the biggest in decades, to bring in visitors and money and make the Council look good. Not corrupt, but she prefers good news to true news."
+      },
+      {
+        id: "e_calder",
+        type: "character",
+        name: "Ruth Calder",
+        aliases: "Calder",
         summary: "Foreman of the Works Guild.",
-        details: "Has worked in the Works for thirty years. Blunt, tired and stubborn. She knows the plant is overdue for repairs and has filed warning after warning that never seem to reach the top. Wants someone in power to listen before something breaks." },
-      { id: "e_aldridge", type: "character", name: "Simon Aldridge", aliases: "High Chaplain, Aldridge",
+        details: "Has worked in the Works for thirty years. Blunt, tired and stubborn. She knows the plant is overdue for repairs and has filed warning after warning that never seem to reach the top. Wants someone in power to listen before something breaks."
+      },
+      {
+        id: "e_aldridge",
+        type: "character",
+        name: "Simon Aldridge",
+        aliases: "High Chaplain, Aldridge",
         summary: "High Chaplain of the Chapel.",
-        details: "Gentle, old-fashioned and sincere. Leads the festival rites. Worries the festival is turning into a trade fair and wants faith kept at its heart. Distrusts Leon Marsh's attempts to measure the signs, though he likes the man." },
-      { id: "e_park", type: "character", name: "June Park", aliases: "June",
-        summary: "Radio reporter on Solwyn Radio.",
-        details: "Young, friendly and very hard to brush off. Hosts a popular evening show. Hears the Works crews' complaints early and starts asking questions the Council would rather not answer." },
-
-      { id: "e_crown", type: "faction", name: "The Pale Crown", aliases: "Pale Crown, the court",
-        summary: "The Sovereign's rule and court, with the Nine Hands.",
-        details: "Based in the Crown Spire. Governs the nation's defense, money, foreign relations and law. Proud and loyal, but the Hands compete hard for rank, and the court runs on reputation." },
-      { id: "e_council", type: "faction", name: "The City Council", aliases: "Council",
+        details: "Gentle, old-fashioned and sincere. Leads the festival rites. Worries the festival is turning into a trade fair and wants faith kept at its heart. Distrusts Leon Marsh's attempts to measure the signs, though he likes the man."
+      },
+      {
+        id: "e_park",
+        type: "character",
+        name: "June Park",
+        aliases: "June",
+        summary: "Reporter on Solwyn Radio.",
+        details: "Young, friendly and very hard to brush off. Hosts a popular evening show. Hears the Works crews' complaints early and starts asking questions the Council would rather not answer."
+      },
+      {
+        id: "e_t_coast",
+        type: "character",
+        name: "Marisol Vega",
+        aliases: "Throne of the Coastlands",
+        summary: "Throne of the Coastlands.",
+        details: "Sunny, shrewd and fond of a good bargain. Friendly with Solwyn, mostly because of trade. She holds the Mandate of the Coastlands and wields Tide at full strength."
+      },
+      {
+        id: "e_t_river",
+        type: "character",
+        name: "Priya Raman",
+        aliases: "Throne of the River States",
+        summary: "Throne of the River States.",
+        details: "Practical and kind, a farmers' ruler who hates debt and distrusts big promises. She holds the Mandate of the River States and wields Growth at full strength."
+      },
+      {
+        id: "e_t_south",
+        type: "character",
+        name: "Karim Haddad",
+        aliases: "Throne of the Southern Reach",
+        summary: "Throne of the Southern Reach.",
+        details: "Proud and honorable, known as the finest duelist among the Thrones. Has a long, respectful history with Mikhail Brandt. He holds the Mandate of the Southern Reach and wields Ember at full strength."
+      },
+      {
+        id: "e_t_isles",
+        type: "character",
+        name: "Mei Tanaka",
+        aliases: "Throne of the Eastern Isles",
+        summary: "Throne of the Eastern Isles.",
+        details: "A quiet scholar who rarely leaves her library. She has not appeared in public for several months; the Isles say she is deep in study. She holds the Mandate of the Eastern Isles and wields Echo at full strength."
+      },
+      {
+        id: "e_t_iron",
+        type: "character",
+        name: "Greta Hoffmann",
+        aliases: "Throne of the Ironlands",
+        summary: "Throne of the Ironlands.",
+        details: "Hard, proud and suspicious of other lands, with the strongest army in the world. She holds the Mandate of the Ironlands and wields Iron at full strength."
+      },
+      {
+        id: "e_t_storm",
+        type: "character",
+        name: "Caleb Whitaker",
+        aliases: "Throne of the High Plains",
+        summary: "Throne of the High Plains.",
+        details: "Restless, unpredictable and impossible to read, the youngest of the Thrones. He holds the Mandate of the High Plains and wields Storm at full strength."
+      },
+      {
+        id: "e_crown",
+        type: "faction",
+        name: "The Pale Crown",
+        aliases: "Pale Crown, the court",
+        summary: "The Sovereign's court and the Nine Hands.",
+        details: "Based in the Crown Spire. Governs the nation's defense, money, foreign relations and law. Proud and loyal, but the Hands compete hard for rank, and the court runs on reputation."
+      },
+      {
+        id: "e_council",
+        type: "faction",
+        name: "The City Council",
+        aliases: "Council",
         summary: "Elected; runs the city day to day.",
-        details: "Handles transport, housing, markets, permits and the festival budget. Answers to the Pale Crown. Wants a spectacular festival this year and dislikes bad news. Often clashes with the Works Guild over money." },
-      { id: "e_chapel", type: "faction", name: "The Chapel", aliases: "Chapel, chaplains, Great Chapel",
-        summary: "Clergy of the One Above; keep the rites.",
-        details: "Leads prayers, weddings, funerals and the festival rites from the Great Chapel, an old domed building open to the sky, whose bell rings once a year at the festival. Respected, gentle and conservative. Uneasy about the Fifth Hand's research." },
-      { id: "e_guild", type: "faction", name: "The Works Guild", aliases: "Works Guild, Guild, Works crews",
-        summary: "Crews who run the Works and cable line.",
-        details: "Proud, practical and overworked. Their maintenance money was cut to pay for the festival, and their warnings keep getting lost on the way up. Wants staff, funding and respect." },
-
-      { id: "e_spire", type: "place", name: "The Crown Spire", aliases: "Crown Spire, Spire, Crown Hall",
+        details: "Handles transport, housing, markets, permits and the festival budget. Answers to the Pale Crown. Wants a spectacular festival this year and dislikes bad news. Often clashes with the Works Guild over money."
+      },
+      {
+        id: "e_chapel",
+        type: "faction",
+        name: "The Chapel",
+        aliases: "Chapel, chaplains, Great Chapel",
+        summary: "Clergy of the One Above.",
+        details: "Leads prayers, weddings, funerals and the festival rites from the Great Chapel, an old domed building open to the sky, whose bell rings once a year at the festival. Respected, gentle and conservative. Uneasy about the Fifth Hand's research."
+      },
+      {
+        id: "e_guild",
+        type: "faction",
+        name: "The Works Guild",
+        aliases: "Works Guild, Guild, Works crews",
+        summary: "Crews of the Works and cable line.",
+        details: "Proud, practical and overworked. Their maintenance money was cut to pay for the festival, and their warnings keep getting lost on the way up. Wants staff, funding and respect."
+      },
+      {
+        id: "e_spire",
+        type: "place",
+        name: "The Crown Spire",
+        aliases: "Crown Spire, Spire, Crown Hall",
         summary: "Tallest tower; seat of the Pale Crown.",
-        details: "Glass and pale stone rising from the city center. Holds the Crown Hall, where the Sovereign meets the Hands and receives guests. A great beacon near its top is lit every year at the Festival of the Oath." },
-      { id: "e_summit", type: "place", name: "The Summit Chamber", aliases: "Summit Chamber",
+        details: "Glass and pale stone rising from the city center. Holds the Crown Hall, where the Sovereign meets the Hands and receives guests. A great beacon near its top is lit every year at the Festival of the Oath."
+      },
+      {
+        id: "e_summit",
+        type: "place",
+        name: "The Summit Chamber",
+        aliases: "Summit Chamber",
         summary: "Where the Sovereign speaks with the One Above.",
-        details: "A quiet, open room at the very top of the Crown Spire, above the beacon. Only the Sovereign enters. The sky feels very close there." },
-      { id: "e_works", type: "place", name: "The Works", aliases: "Works",
+        details: "A quiet, open room at the very top of the Crown Spire, above the beacon. Only the Sovereign enters. The sky feels very close there."
+      },
+      {
+        id: "e_works",
+        type: "place",
+        name: "The Works",
+        aliases: "Works",
         summary: "Geothermal plant that powers the city.",
-        details: "Five hundred years of tunnels, pipes and turbines deep inside the mountain, rebuilt in stages. Light, heat, water, trams and the cable line all depend on it. Parts of it are badly overdue for repair, and its heating pipes run under the whole city." },
-      { id: "e_cable", type: "place", name: "The Cable Line", aliases: "cable car, cable cars, Grand Station",
-        summary: "Cable cars to the peaks and the valley.",
-        details: "Runs from the Grand Station in the city center down through the sea of clouds to the valley towns. Most visitors arrive this way. A car stuck high above the clouds is every passenger's nightmare." },
-      { id: "e_oldq", type: "place", name: "The Old Quarter", aliases: "Old Quarter",
+        details: "Five hundred years of tunnels, pipes and turbines deep inside the mountain, rebuilt in stages. Light, heat, water, trams and the cable line all depend on it. Parts of it are badly overdue for repair, and its heating pipes run under the whole city."
+      },
+      {
+        id: "e_cable",
+        type: "place",
+        name: "The Cable Line",
+        aliases: "cable car, cable cars, Grand Station",
+        summary: "Cable cars to the peaks and valley.",
+        details: "Runs from the Grand Station in the city center down through the sea of clouds to the valley towns. Most visitors arrive this way. A car stuck high above the clouds is every passenger's nightmare."
+      },
+      {
+        id: "e_oldq",
+        type: "place",
+        name: "The Old Quarter",
+        aliases: "Old Quarter",
         summary: "Oldest district: cafés, markets, lanes.",
-        details: "Built on the first town the Sovereign founded. Steep streets, cafés, bookshops and the festival market. Busy, warm and full of gossip." },
-      { id: "e_terraces", type: "place", name: "The Terraces", aliases: "Terraces",
-        summary: "Homes stepping down the plateau's edge.",
-        details: "Where most ordinary people live, in tall apartment blocks with views over the clouds." },
-      { id: "e_cloudline", type: "place", name: "The Cloudline", aliases: "Cloudline",
-        summary: "Promenade above the sea of clouds.",
-        details: "A long walkway along the plateau edge where people watch the sunrise over the clouds. On festival night the crowds gather here to watch the sky." },
-    ],
+        details: "Built on the first town the Sovereign founded. Steep streets, cafés, bookshops and the festival market. Busy, warm and full of gossip."
+      },
+      {
+        id: "e_terraces",
+        type: "place",
+        name: "The Terraces",
+        aliases: "Terraces",
+        summary: "Homes on the plateau's edge.",
+        details: "Where most ordinary people live, in tall apartment blocks with views over the clouds."
+      },
+      {
+        id: "e_cloudline",
+        type: "place",
+        name: "The Cloudline",
+        aliases: "Cloudline",
+        summary: "Promenade above the clouds.",
+        details: "A long walkway along the plateau edge where people watch the sunrise over the clouds. On festival night the crowds gather here to watch the sky."
+      }
+    ]
   },
-
   story: {
-    finale: { title: "", notes: "" },
+    finale: {
+      title: "",
+      notes: ""
+    },
     acts: [
       {
-        id: "a1", title: "Arc 1: The Festival of the Oath",
+        id: "a1",
+        title: "Arc 1: The Festival of the Oath",
         summary: "Solwyn prepares for its biggest yearly celebration, held in honor of the One Above. Calm days of preparation, and small mishaps that slowly add up to a real crisis on the night.",
         chapters: [
           {
-            id: "c1", title: "The Sovereign's Report",
+            id: "c1",
+            title: "The Sovereign's Report",
             goal: "Introduce Solwyn, the Sovereign and the Nine Hands, ten days before the Festival of the Oath. Keep it calm and unhurried.",
             beats: [
               "Morning in Solwyn: the city wakes above the clouds, the first cable cars run, and festival banners go up in the Old Quarter.",
               "The Sovereign climbs to the Summit Chamber and gives the One Above her report on the nation and the festival plans.",
               "In the Crown Hall the Sovereign gives the Nine Hands their festival duties, and their personalities and rivalries show.",
-              "That evening the lights across the Old Quarter flicker for a few seconds. Most people laugh it off.",
+              "That evening the lights across the Old Quarter flicker for a few seconds. Most people laugh it off."
             ],
             hints: [
-              { id: "h1", text: "The lights across the Old Quarter flicker for a few seconds.", finale: "First symptom: the Works is struggling under the extra festival load." },
-            ],
+              {
+                id: "h1",
+                text: "The lights across the Old Quarter flicker for a few seconds.",
+                finale: "First symptom: the Works is struggling under the extra festival load."
+              },
+              {
+                id: "m1",
+                text: "At the end of her report, the Sovereign quietly asks whether the One Above is well.",
+                finale: "THE MANDATES SECRET (author only, never sent to the AI). The Sovereign has discovered that something is coming for the One Above that could weaken or harm it; what it is stays open and can grow over many arcs. Out of pure loyalty she is quietly gathering the other Thrones' Mandates, and with them every land's element, so the One Above's power is kept safe in one place, the Hearth Vault, deep inside the Works, where it cannot be used against the One Above. She works through some of the Nine Hands, each in their own way: Ilse Novak took the Eastern Isles' Mandate by stealth before Arc 1 began; Nadia Orlova will win the Coastlands' by a deal; Mikhail Brandt the Southern Reach's in an honorable duel; Viktor Dahl the River States' through pressure and then a trap; Clara Voss the Mandate of the Ironlands by force. The High Plains is not yet assigned. Anton Weiss guards the Hearth Vault without knowing what it holds. Leon Marsh, Mara Ellis and Theo Hale know nothing. Each Hand knows only their own piece; Ilse knows the most. Viktor and Clara have a hidden ruthless edge that only shows on their missions. The other lands will eventually see this as Solwyn invading and stealing their power. The Sovereign stays calm, loyal and devoted, and never admits any of it until the story reaches that point. This hint: she asks because she knows something is coming."
+              }
+            ]
           },
           {
-            id: "c2", title: "The Hands at Work",
+            id: "c2",
+            title: "The Hands at Work",
             goal: "Get to know the Hands through their festival work, from the famous top Hands to the quiet lower ones.",
             beats: [
               "Mara Ellis runs the first rehearsal of the ceremony at the Crown Spire, and almost nothing goes right.",
               "Nadia Orlova welcomes the first envoys from other lands at the Grand Station, with Mikhail Brandt's guards close by.",
               "Theo Hale is handed the dull job of checking the festival route and the cable line timetables.",
-              "A cable car stops dead between stations for twenty minutes. Anton Weiss calls it a software fault.",
+              "A cable car stops dead between stations for twenty minutes. Anton Weiss calls it a software fault."
             ],
             hints: [
-              { id: "h2", text: "A cable car stops for twenty minutes, and the Seventh Hand blames a software fault.", finale: "The cable line draws power from the Works. Not software." },
-            ],
+              {
+                id: "h2",
+                text: "A cable car stops for twenty minutes, and the Seventh Hand blames a software fault.",
+                finale: "The cable line draws power from the Works. Not software."
+              },
+              {
+                id: "m2",
+                text: "Every land sends envoys for the festival except the Eastern Isles, which send nothing at all, not even a letter.",
+                finale: "The Eastern Isles' Mandate (Echo) was already taken by Ilse Novak, quietly, before the story began. Their Throne, Mei Tanaka, is weakened and hiding it."
+              }
+            ]
           },
           {
-            id: "c3", title: "The City Gets Ready",
+            id: "c3",
+            title: "The City Gets Ready",
             goal: "Show everyday Solwyn preparing for the festival, and the quiet tensions between the Council, the Chapel and the Works Guild over money and meaning.",
             beats: [
               "The City Council argues over the festival budget. Helena Strand wants the biggest festival in decades.",
               "High Chaplain Simon Aldridge asks the Sovereign to keep faith at the heart of a festival that is turning into a trade fair.",
               "June Park interviews Works crews for her radio show and hears complaints about cancelled repairs.",
-              "Steam hisses from a street grate in the Terraces and melts a long, straight line through the ice.",
+              "Steam hisses from a street grate in the Terraces and melts a long, straight line through the ice."
             ],
             hints: [
-              { id: "h3", text: "Works crews say their repairs were cancelled to pay for the festival.", finale: "The maintenance money went to the festival. The plant is running past its limits." },
-              { id: "h4", text: "Steam leaks from a grate in the Terraces in a long, straight line.", finale: "A main heating pipe under the city is close to failing." },
-            ],
+              {
+                id: "h3",
+                text: "Works crews say their repairs were cancelled to pay for the festival.",
+                finale: "The maintenance money went to the festival. The plant is running past its limits."
+              },
+              {
+                id: "h4",
+                text: "Steam leaks from a grate in the Terraces in a long, straight line.",
+                finale: "A main heating pipe under the city is close to failing."
+              },
+              {
+                id: "m3",
+                text: "Ruth Calder mentions that the deepest level of the Works has been running warm for months, warmer than the load can explain.",
+                finale: "The gathered Mandates give off heat inside the Hearth Vault. Part of the plant's strain comes from them, not only from the festival."
+              }
+            ]
           },
           {
-            id: "c4", title: "Small Things Going Wrong",
+            id: "c4",
+            title: "Small Things Going Wrong",
             goal: "The mishaps pile up. Most people treat them as separate bad luck, but someone starts to see a pattern.",
             beats: [
               "An electrical fire at a festival warehouse destroys half of the festival lanterns.",
               "Ruth Calder comes to the Crown Spire to see Anton Weiss and is turned away.",
               "Theo Hale compares outage reports from around the city and finds they all lead back to the Works.",
-              "Anton Weiss's official report to the Pale Crown says every system is sound, with figures copied from last year.",
+              "Anton Weiss's official report to the Pale Crown says every system is sound, with figures copied from last year."
             ],
             hints: [
-              { id: "h5", text: "The Seventh Hand's report uses the same figures as last year's.", finale: "Weiss has been hiding the problem to protect his rank." },
-            ],
+              {
+                id: "h5",
+                text: "The Seventh Hand's report uses the same figures as last year's.",
+                finale: "Weiss has been hiding the problem to protect his rank."
+              },
+              {
+                id: "m4",
+                text: "One sealed section of the Works draws power that appears in no record, and Anton Weiss will not talk about it.",
+                finale: "This is the Hearth Vault. The Sovereign ordered Weiss to keep it off the books and never open it; he does not know what it holds. Part of what he was hiding was this, not only his own failures. A later reveal reframes him: he kept a secret out of loyalty, not only pride."
+              }
+            ]
           },
           {
-            id: "c5", title: "The Eve",
+            id: "c5",
+            title: "The Eve",
             goal: "The day before the festival. The truth starts to surface, and the Hands disagree about what to do. Let the characters' choices, and any sign from the One Above, shape how this goes.",
             beats: [
               "Theo Hale brings his findings to a higher Hand and is warned to be careful whom he accuses.",
               "Anton Weiss realizes the danger is real and tries to fix it quietly before anyone finds out.",
               "The Hands argue over whether to tell the Sovereign, scale the festival back, or push on.",
-              "Visitors fill the city. The night before the festival is clear, still and very cold.",
+              "Visitors fill the city. The night before the festival is clear, still and very cold."
             ],
-            hints: [],
+            hints: [
+              {
+                id: "m5",
+                text: "On the clear night before the festival, Leon Marsh notices a small dark gap in the northern lights that his instruments cannot explain.",
+                finale: "A first sign of the thing coming for the One Above. Leave it unexplained for many arcs."
+              }
+            ]
           },
           {
-            id: "c6", title: "The Night of the Oath",
+            id: "c6",
+            title: "The Night of the Oath",
             goal: "The crisis. With every light and heater running and the whole city outdoors, the Works fails. How the Hands, the city and the One Above respond decides how the night ends.",
             beats: [
               "The festival begins: crowds on the Cloudline, music, food stalls and the Sovereign's address.",
               "As the beacon on the Crown Spire is lit, the Works fails and the city goes dark.",
               "Cable cars hang stranded above the clouds, the heating is failing and the crowds are frightened. The Hands take charge, each in their own way.",
               "The Sovereign climbs to the Summit Chamber and asks the One Above for guidance.",
-              "Dawn comes. How the night ended, and who is praised or blamed, shapes the city's mood and the Hands' rankings.",
+              "Dawn comes. How the night ended, and who is praised or blamed, shapes the city's mood and the Hands' rankings."
             ],
-            hints: [],
-          },
-        ],
+            hints: []
+          }
+        ]
       },
       {
-        id: "a2", title: "Arc 2 (loose ideas)",
+        id: "a2",
+        title: "Arc 2 (loose ideas)",
         summary: "Not planned in detail yet. Possible directions after the festival.",
         chapters: [
           {
-            id: "c7", title: "After the Festival",
+            id: "c7",
+            title: "After the Festival",
             goal: "Loose idea: the city deals with the aftermath of the festival night. Follow what actually happened in Arc 1.",
             beats: [
               "The Council opens an inquiry into what went wrong.",
-              "The Sovereign reviews the rankings of the Nine Hands.",
+              "The Sovereign reviews the rankings of the Nine Hands."
             ],
-            hints: [],
+            hints: [
+              {
+                id: "m8",
+                text: "The inquiry is told, by order of the Pale Crown, not to inspect the deepest level of the Works.",
+                finale: "Protecting the Hearth Vault."
+              },
+              {
+                id: "m9",
+                text: "Ilse Novak's report on the Eastern Isles is the only report the Sovereign reads alone.",
+                finale: "Ilse is the Hand who knows the most. Her report confirms the Isles' Mandate is safe in the Hearth Vault."
+              }
+            ]
           },
           {
-            id: "c8", title: "What the Envoys Saw",
+            id: "c8",
+            title: "What the Envoys Saw",
             goal: "Loose idea: the foreign envoys go home and report on Solwyn to their own rulers, and how the other lands see Solwyn shifts.",
             beats: [
               "A letter arrives for the Sovereign from another land's ruler.",
-              "Nadia Orlova has to answer for Solwyn's image abroad.",
+              "Nadia Orlova has to answer for Solwyn's image abroad."
             ],
-            hints: [],
-          },
-        ],
+            hints: [
+              {
+                id: "m10",
+                text: "Nadia Orlova leaves for the Coastlands on what is announced as a trade mission.",
+                finale: "Her real task is the Coastlands' Mandate, by a deal."
+              }
+            ]
+          }
+        ]
       },
       {
-        id: "a3", title: "Arc 3 (loose ideas)",
+        id: "a3",
+        title: "Arc 3 (loose ideas)",
         summary: "Not planned in detail yet.",
         chapters: [
           {
-            id: "c9", title: "Below the Clouds",
+            id: "c9",
+            title: "Below the Clouds",
             goal: "Loose idea: the valley towns below the clouds, which depend on Solwyn's cable line and trade, ask the Pale Crown for help with a problem of their own.",
             beats: [
               "A delegation from the valley towns arrives in the capital.",
-              "A Hand is sent down the mountain to see for themselves.",
+              "A Hand is sent down the mountain to see for themselves."
             ],
-            hints: [],
+            hints: []
           },
           {
-            id: "c10", title: "Signs in the Sky",
+            id: "c10",
+            title: "Signs in the Sky",
             goal: "Loose idea: Leon Marsh's work at the observatory leads to a public argument with the Chapel about how people should understand the One Above's signs.",
             beats: [
               "Leon Marsh announces a new finding about the northern lights.",
-              "The Chapel and the Fifth Hand clash in public, and the Sovereign must keep the peace.",
+              "The Chapel and the Fifth Hand clash in public, and the Sovereign must keep the peace."
             ],
-            hints: [],
-          },
-        ],
+            hints: [
+              {
+                id: "m11",
+                text: "The dark gap in the northern lights has grown since the festival.",
+                finale: "The thing coming for the One Above is getting closer. Still unexplained."
+              }
+            ]
+          }
+        ]
       },
+      {
+        id: "a4",
+        title: "Arc 4: The Coastlands (loose ideas)",
+        summary: "Nadia Orlova's trade mission to the Coastlands, a complete story of its own: a sunny port nation, its shrewd Throne, and a deal that is bigger than it looks.",
+        chapters: [
+          {
+            id: "c11",
+            title: "A Trade Mission",
+            goal: "Loose idea: Nadia Orlova arrives in the Coastlands and wins over its Throne, Marisol Vega. Show the land, its people and its Tide element as a full story of its own.",
+            beats: [
+              "Nadia is welcomed in the port capital with sun, noise and suspicion.",
+              "A local crisis threatens the talks, and Nadia solves it in her own way."
+            ],
+            hints: []
+          },
+          {
+            id: "c12",
+            title: "The Price of a Deal",
+            goal: "Loose idea: Nadia and Marisol Vega close a private deal. On the surface it is about trade. Treat the private part as something neither of them will explain.",
+            beats: [
+              "The two meet alone, and the deal is signed.",
+              "Nadia leaves for home with a small, heavy case she never lets out of her sight."
+            ],
+            hints: [
+              {
+                id: "m12",
+                text: "After the deal is signed, Marisol Vega looks tired for the first time anyone can remember.",
+                finale: "She traded the Coastlands' Mandate (Tide) for Solwyn's protection and money. The first Mandate the player sees taken, though it only looks like diplomacy."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "a5",
+        title: "Arc 5: The Southern Reach (loose ideas)",
+        summary: "Mikhail Brandt travels south to an old friend and rival. A story about honor, respect and a fight that is never made public.",
+        chapters: [
+          {
+            id: "c13",
+            title: "The Spring Journey",
+            goal: "Loose idea: Brandt arrives in the Southern Reach and is received by Karim Haddad as an old friend. Show the desert nation and its Ember element.",
+            beats: [
+              "Brandt and the Throne share a meal and old stories.",
+              "Brandt asks for a private duel, and the Throne agrees."
+            ],
+            hints: []
+          },
+          {
+            id: "c14",
+            title: "The Duel at Noon",
+            goal: "Loose idea: a real, honorable duel between Brandt and Karim Haddad, Iron against Ember, with respect on both sides. The loser gives up what the winner asked for: the Southern Reach's Mandate. Why Brandt wants it stays unexplained.",
+            beats: [
+              "The duel, fought in private at noon.",
+              "The loser yields with dignity, and the two part as friends."
+            ],
+            hints: [
+              {
+                id: "m13",
+                text: "Karim Haddad tells Brandt that he understands why he came, and asks him to keep it safe.",
+                finale: "The Throne suspects the same threat and yields honorably. The first time a Throne seems to know more than the player."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "a6",
+        title: "Arc 6: The River States (loose ideas)",
+        summary: "Viktor Dahl turns a trade dispute into leverage. A quieter, colder story about debt, pressure and what a careful man will do when pressure is not enough.",
+        chapters: [
+          {
+            id: "c15",
+            title: "The Debt",
+            goal: "Loose idea: Viktor Dahl uses Solwyn's loans to put pressure on Priya Raman, Throne of the River States. Show the farming cities and their Growth element.",
+            beats: [
+              "Viktor arrives with friendly words and very unfriendly numbers.",
+              "Priya Raman refuses to be bought."
+            ],
+            hints: []
+          },
+          {
+            id: "c16",
+            title: "The Trap",
+            goal: "Loose idea: when pressure fails, Viktor's hidden ruthless edge shows. He lures Priya Raman into a trap and takes the Mandate. At home he stays exactly as calm and polite as ever.",
+            beats: [
+              "A meeting that is not what it seems.",
+              "Viktor leaves the River States with the Mandate, and no one saw him take it."
+            ],
+            hints: [
+              {
+                id: "m14",
+                text: "Crops across the River States fail for the first time in living memory.",
+                finale: "The Growth Mandate is gone from its land. The first visible damage the gathering causes."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "a7",
+        title: "Arc 7: The Ironlands (loose ideas)",
+        summary: "Clara Voss goes abroad. The warmest face in Solwyn shows a side nobody at home has seen.",
+        chapters: [
+          {
+            id: "c17",
+            title: "A Warm Face Abroad",
+            goal: "Loose idea: Clara Voss travels to the Ironlands, a hard nation of mines and factory cities ruled by Greta Hoffmann. Show the land and its Iron element.",
+            beats: [
+              "Clara wins over ordinary people in the factory cities.",
+              "Greta Hoffmann sees her as a threat from the start."
+            ],
+            hints: []
+          },
+          {
+            id: "c18",
+            title: "Heat Against Iron",
+            goal: "Loose idea: Clara takes the Mandate by force, Ember against Iron. Her hidden ruthless edge shows only here, and it costs her something. When she comes home she is as warm as ever.",
+            beats: [
+              "The confrontation.",
+              "Clara comes home and goes straight back to riding the trams."
+            ],
+            hints: [
+              {
+                id: "m15",
+                text: "the Ironlands accuses Solwyn of an attack, and the other lands begin to listen.",
+                finale: "The beginning of the other lands seeing the gathering as an invasion."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "a8",
+        title: "Arc 8: The Quiet Isles (loose ideas)",
+        summary: "Why the Eastern Isles went silent. A story that reframes the very first festival.",
+        chapters: [
+          {
+            id: "c19",
+            title: "The Library",
+            goal: "Loose idea: someone from Solwyn finally visits the Eastern Isles and meets Mei Tanaka, Throne of the Isles, who has been hiding something for a long time.",
+            beats: [
+              "The Isles are quieter than they should be.",
+              "Mei Tanaka tells what was taken from her library months before the Festival of the Oath."
+            ],
+            hints: []
+          },
+          {
+            id: "c20",
+            title: "Silence",
+            goal: "Loose idea: the trail points to Ilse Novak, who took the Isles' Mandate by stealth so the Throne did not know until it was gone. Earlier clues (the missing envoys, Ilse's unexplained trips) now read differently.",
+            beats: [
+              "Ilse is confronted, or chooses to speak.",
+              "The first open crack in the Pale Crown."
+            ],
+            hints: [
+              {
+                id: "m16",
+                text: "Mei Tanaka says a voice from Solwyn once whispered to her that it was \"for the One Above's sake\".",
+                finale: "The first clue to the Sovereign's real motive: loyalty, not greed."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "a9",
+        title: "Arc 9: The High Plains (loose ideas)",
+        summary: "The last Mandate. No Hand has been assigned yet, and the story is far enough along that anything can happen.",
+        chapters: [
+          {
+            id: "c21",
+            title: "The Last Throne",
+            goal: "Loose idea: Caleb Whitaker, Throne of the High Plains, the youngest and least predictable Throne, makes a move of their own. Who the Sovereign sends, or whether she asks someone new like Theo Hale, is still open. The player's choices as the One Above should shape this arc most.",
+            beats: [
+              "A storm that is not only weather.",
+              "A choice that only the One Above can make."
+            ],
+            hints: []
+          }
+        ]
+      }
     ],
     sideStories: [
       {
-        id: "s1", title: "The First Hand's Test", unlockAfter: "c1",
+        id: "s1",
+        title: "The First Hand's Test",
+        unlockAfter: "c1",
         summary: "Mikhail Brandt quietly takes an interest in the Ninth Hand and sets him a test he does not know he is taking.",
         beats: [
           "Brandt invites Theo Hale to inspect the Guard's post on the mountain road.",
           "On the long drive they talk about rank, duty and what the Hands are really for.",
-          "Brandt gives Theo a small problem to solve and watches how he handles it.",
+          "Brandt gives Theo a small problem to solve and watches how he handles it."
         ],
-        hints: [],
+        hints: [
+          {
+            id: "m6",
+            text: "Brandt mentions, almost to himself, that he will be traveling south in the spring.",
+            finale: "His duel with Karim Haddad, Throne of the Southern Reach. He also notices that Theo carries the same element as he does (Iron), which is part of why he sees a successor in him."
+          }
+        ]
       },
       {
-        id: "s2", title: "The Difficult Guest", unlockAfter: "c2",
+        id: "s2",
+        title: "The Difficult Guest",
+        unlockAfter: "c2",
         summary: "An envoy from the Southern Reach is openly rude about Solwyn, and Nadia Orlova has to win him over before the festival.",
         beats: [
           "The envoy insults Solwyn's hospitality in front of the press.",
           "Nadia Orlova shows him a side of the city visitors rarely see.",
-          "The envoy reveals what is really bothering him.",
+          "The envoy reveals what is really bothering him."
         ],
-        hints: [],
+        hints: [
+          {
+            id: "m7",
+            text: "The envoy lets slip that his Throne has been restless ever since the Eastern Isles went quiet.",
+            finale: "The Thrones can sense that something happened to the Isles' Mandate, but none of them know what or who."
+          }
+        ]
       },
       {
-        id: "s3", title: "The Cracked Bell", unlockAfter: "c3",
+        id: "s3",
+        title: "The Cracked Bell",
+        unlockAfter: "c3",
         summary: "The Great Chapel's bell, rung only at the festival, has cracked. Simon Aldridge and Leon Marsh must fix it together, despite disagreeing about almost everything.",
         beats: [
           "Aldridge discovers the crack and fears it is a bad sign.",
           "Leon Marsh offers to help, and the two argue the whole way through.",
-          "They find what caused the crack, and something unexpected about each other.",
+          "They find what caused the crack, and something unexpected about each other."
         ],
         hints: [
-          { id: "h6", text: "The bell cracked from a constant shaking in the ground beneath the Chapel.", finale: "Failing machinery in the Works shakes the rock under the old city." },
-        ],
-      },
-    ],
-  },
+          {
+            id: "h6",
+            text: "The bell cracked from a constant shaking in the ground beneath the Chapel.",
+            finale: "Failing machinery in the Works shakes the rock under the old city."
+          }
+        ]
+      }
+    ]
+  }
 };

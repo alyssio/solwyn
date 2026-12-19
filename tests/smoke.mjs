@@ -88,7 +88,7 @@ try {
   // 3. Story map renders
   await evaluate(`document.querySelector('#nav [data-go=story]').click()`);
   await sleep(300);
-  check('story map renders acts, chapters, side stories', await evaluate(`return document.querySelectorAll('#story-body details.act').length === 3 && document.querySelectorAll('#story-body details.side').length === 3`));
+  check('story map renders acts, chapters, side stories', await evaluate(`return document.querySelectorAll('#story-body details.act').length === SOLWYN_SAMPLE.story.acts.length && document.querySelectorAll('#story-body details.side').length === 3`));
 
   // 4. Play screen sends a prompt (demo provider = fake AI response)
   await evaluate(`document.querySelector('#nav [data-go=settings]').click()`);
@@ -103,6 +103,7 @@ try {
   check('prompt has never-allowed list', p1.includes('NEVER ALLOWED'));
   check('prompt has only the current chapter', p1.includes("The Sovereign's Report") && !p1.includes('A cable car stops dead'));
   check('prompt never contains secret hint notes', !p1.includes('First symptom') && !p1.includes('Weiss has been hiding'));
+  check('Mandates secret stays out of the prompt', !p1.includes('Hearth Vault') && !p1.includes('MANDATES SECRET') && !p1.includes('Ilse Novak took'));
 
   check('bottom is one slim row by default', await evaluate(`return !document.querySelector('#act-panel').classList.contains('open') && document.querySelector('#dock').getBoundingClientRect().height < 64`));
   check('story starts below the top card', await evaluate(`const f = document.querySelector('#feed'); f.scrollTop = 0; return f.firstElementChild.getBoundingClientRect().top >= document.querySelector('.play-head').getBoundingClientRect().bottom`));

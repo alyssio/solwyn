@@ -183,7 +183,7 @@ window.SOLWYN_SAMPLE = {
         name: "Wren",
         aliases: "the traveler",
         summary: "Outsider traveler caught up in Vela; main viewpoint of the Coastlands arc.",
-        details: "(they/them). A traveler from far away, new to the Coastlands and to its customs. Curious, quick on their feet and slow to trust. Carries no Sigil and no title; gets by on wits, nerve and kindness to strangers."
+        details: "Woman (she/her). A traveler from far away, new to the Coastlands and to its customs. Curious, quick on her feet and slow to trust. Carries no Sigil and no title; gets by on wits, nerve and kindness to strangers."
       },
       {
         id: "e_vela",
@@ -191,7 +191,7 @@ window.SOLWYN_SAMPLE = {
         name: "Vela",
         aliases: "the port capital, Vela harbor",
         summary: "Sunny port capital of the Coastlands; seat of Marisol Vega.",
-        details: "White stone terraces stepping down to a vast harbor of piers, cranes and market boats. Run day to day by the Harbor Council under its Throne. Its greatest yearly ceremony is the Turning of the Tide, when the Throne appears before the people at the harbor and calms the sea for the year ahead. Lately the tides have been rising strangely and flooding the lower streets."
+        details: "White stone terraces stepping down to a vast harbor of piers, cranes and market boats. Run day to day by the Tidewater Seven, seven great merchants, under its Throne. Its greatest yearly ceremony is the Turning of the Tide, when the Throne appears before the people at the harbor and calms the sea for the year ahead. Lately the tides have been rising strangely and flooding the lower streets."
       },
       {
         id: "e_sera",
@@ -208,6 +208,38 @@ window.SOLWYN_SAMPLE = {
         aliases: "the Drowned One, the thing under the harbor",
         summary: "Ancient sea power from Vela's oldest stories, said to be sealed under the harbor.",
         details: "A harbor legend: long ago something vast rose from the deep and fought the Coastlands for the shore, and was sealed beneath the seabed where Vela's harbor now stands. Most people think it is only a story told to children."
+      },
+      {
+        id: "e_tide7",
+        type: "faction",
+        name: "The Tidewater Seven",
+        aliases: "the Seven, Tidewater Seven",
+        summary: "Seven powerful merchants who run Vela day to day under the Throne.",
+        details: "Vela's ruling council of seven great merchant houses: trade, shipping, banking, law, the harbor works, the markets and the city's coin. They run the city's daily affairs while the Throne rules the land and keeps the old covenants with the sea. Led by Carmen Solano. Proud of their order, wary of outsiders, and long at odds with the Deepborn, who think merchants forget what they owe the sea."
+      },
+      {
+        id: "e_carmen",
+        type: "character",
+        name: "Carmen Solano",
+        aliases: "Lady Solano, the Lady of the Pearl Chamber",
+        summary: "Leader of the Tidewater Seven; lives in the Pearl Chamber.",
+        details: "Woman (she/her). Sharp, very rich and calculating, with a long view and a short temper for fools. Rose from nothing to the head of the Tidewater Seven and owns a share of half the harbor. Hears everything that happens in Vela through her own network. Believes the city can and should run on its own judgment."
+      },
+      {
+        id: "e_pearl",
+        type: "place",
+        name: "The Pearl Chamber",
+        aliases: "Pearl Chamber",
+        summary: "Carmen Solano's palace, floating high above Vela's harbor.",
+        details: "A palace of white stone and mother-of-pearl that hangs in the air above the harbor, Carmen Solano's home and the seat of her power, holding her archives, treasures and the record of every deal in Vela. Seen from anywhere in the city, and its lights are a sign that someone is always watching the harbor."
+      },
+      {
+        id: "e_deep",
+        type: "faction",
+        name: "The Deepborn",
+        aliases: "Deepborn, the sea guardians",
+        summary: "Marisol Vega's ancient sea guardians: Tide Retainer, Reef Shaper and Moon Diver.",
+        details: "Ancient beings of the deep who swore themselves to the Coastlands' Throne long ago and helped seal Undal. They live apart in the sea and rarely come ashore. Three are known: the Tide Retainer, stern and old; the Reef Shaper, a builder and inventor; and the Moon Diver, quiet, solitary and fierce. Proud and distrustful of the Tidewater Seven, whom they see as merchants who forgot the old debts."
       },
       {
         id: "e_t_river",
@@ -565,12 +597,12 @@ window.SOLWYN_SAMPLE = {
           {
             id: "c11",
             title: "The Turning of the Tide",
-            goal: "Nadia Orlova is in Vela on a trade mission. The harbor is flooding from strange high tides, and tonight is the Turning of the Tide, when Marisol Vega, Throne of the Coastlands, appears before the people and calms the sea. Show the city mostly through Wren, an outsider traveler new to Vela. At the ceremony the Throne falls before the whole city and does not rise, and Wren is wrongly blamed. Play the death as real: everyone in Vela believes it.",
+            goal: "Nadia Orlova is in Vela on a trade mission. The harbor is flooding from strange high tides, and tonight is the Turning of the Tide, when Marisol Vega, Throne of the Coastlands, appears before the people and calms the sea. Show the city mostly through Wren, an outsider traveler new to Vela. At the ceremony the Throne falls before the whole city and does not rise, and Wren is wrongly blamed. Play the death as real: everyone in Vela believes it. The Tidewater Seven, led by Carmen Solano, take charge of the city at once and order the culprit found.",
             beats: [
               "Nadia Orlova arrives in Vela and is welcomed with sun, noise and suspicion, then goes about her own business.",
               "The harbor floods from strange high tides as Vela prepares for the Turning of the Tide tonight. Wren, an outsider traveler, is in the crowd.",
               "At the height of the ceremony, Marisol Vega collapses before the whole city and does not rise. Vela is told its Throne is dead.",
-              "Wren was standing too close and is seized as a suspect, breaks free and flees into the flooded lower streets."
+              "Wren was standing too close and is seized as a suspect. On Carmen Solano's orders the Tidewater Seven's guards hold her, but she breaks free and flees into the flooded lower streets."
             ],
             hints: [
               {
@@ -583,10 +615,11 @@ window.SOLWYN_SAMPLE = {
           {
             id: "c22",
             title: "A Friend in Need",
-            goal: "Wren is hunted through a grieving Vela. Theo Hale, the Ninth Hand of Solwyn, who is in the city for reasons he keeps vague, finds Wren, hides them and offers to help clear their name. He is warm, generous and good company. Through him Wren meets Sera Marin, a calm stranger who knows Vela's oldest customs. Never explain why Theo is really in Vela.",
+            goal: "Wren is hunted through a grieving Vela. Theo Hale, the Ninth Hand of Solwyn, who is in the city for reasons he keeps vague, finds Wren, hides her and offers to help clear her name. He is warm, generous and good company. The Tidewater Seven hunt for whoever is blamed, and from the sea the Deepborn, Marisol's ancient guardians, rise furious at her death; they distrust the Seven and suspect Wren too. Through him Wren meets Sera Marin, a calm stranger who knows Vela's oldest customs. Never explain why Theo is really in Vela.",
             beats: [
-              "Wren hides in the flooded lower streets while the guard searches the city and Vela mourns its Throne.",
-              "Theo Hale finds Wren, gets them off the streets and offers to help clear their name, asking only a small favor in return.",
+              "Wren hides in the flooded lower streets while the Tidewater Seven's guards search the city and Vela mourns its Throne.",
+              "Theo Hale finds Wren, gets her off the streets and offers to help clear her name, asking only a small favor in return.",
+                "Word spreads that the Deepborn have risen from the deep, furious, blaming the Tidewater Seven for failing the Throne and hunting for Wren themselves.",
               "The favor: Vela must hold a proper farewell rite for its Throne, and Theo introduces Wren to the one person who can guide it, Sera Marin of the Tidehouse."
             ],
             hints: [
@@ -600,10 +633,11 @@ window.SOLWYN_SAMPLE = {
           {
             id: "c23",
             title: "The Farewell Rite",
-            goal: "Sera Marin guides Wren around Vela to gather what the Throne's farewell rite needs. Each errand shows a part of the city, its history and the long rule of Marisol Vega. Sera is calm, precise and full of old stories. Theo checks in, cheerful as ever. Orlova is glimpsed now and then on her own business with the Harbor Council. The waters keep rising.",
+            goal: "Sera Marin guides Wren around Vela to gather what the Throne's farewell rite needs. Each errand shows a part of the city, its history and the long rule of Marisol Vega. Sera is calm, precise and full of old stories. Theo checks in, cheerful as ever. One errand takes Wren to the Deepborn, who meet her with suspicion and must be won over, or at least made to listen. Carmen Solano watches the city from the Pearl Chamber and is never far behind. Orlova is glimpsed now and then on her own business with the Tidewater Seven. The waters keep rising.",
             beats: [
               "Sera explains the old rite and leads Wren through the city's markets, salt pans and old shrines to gather what it needs.",
-              "Along the way Sera tells stories of the Throne's long rule, while Wren sees how Vela copes without her.",
+              "Along the way Sera tells stories of the Throne's long rule, while Wren sees how Vela copes without her and how the Tidewater Seven and the Deepborn pull it in two directions.",
+                "Wren faces the Deepborn, who suspect her, and earns enough of a hearing to say what she saw at the ceremony.",
               "The rite is ready, and Theo asks Wren to come with him to the Tidehall, where the Throne lies in state."
             ],
             hints: [
@@ -625,7 +659,7 @@ window.SOLWYN_SAMPLE = {
             goal: "At the Tidehall, Theo Hale drops the friendly act. He reveals that he came to Vela on orders from home to help take the Coastlands' Mandate for Solwyn, and that he used Wren to get here; he will not say why Solwyn wants it. He fights Wren with Lithos, stone against the traveler: quick, hard and close. The Mandate is not with the body, and Theo realizes he has been outplayed.",
             beats: [
               "Wren and Theo reach the Tidehall, where the Throne lies in state.",
-              "Theo drops the act and tells Wren why he is really in Vela, and that he used them to get here.",
+              "Theo drops the act and tells Wren why he is really in Vela, and that he used her to get here.",
               "Theo fights Wren with Lithos: quick, hard and close. Wren holds out on wits and nerve.",
               "The Mandate is not there. Theo leaves, rattled, already turning to a far more dangerous idea."
             ],
@@ -640,10 +674,11 @@ window.SOLWYN_SAMPLE = {
           {
             id: "c25",
             title: "Undal Rises",
-            goal: "To force the Throne to show herself, Theo Hale breaks the old seal under the harbor and wakes Undal, the ancient sea power from Vela's oldest stories. The flooding was it stirring. The whole city fights it together: the Harbor Council, ships' crews, the guard, ordinary people and Wren, each in their own way. Marisol Vega does not appear. The battle can be the arc's big confrontation, but keep it clear and focused on people.",
+            goal: "To force the Throne to show herself, Theo Hale breaks the old seal under the harbor and wakes Undal, the ancient sea power from Vela's oldest stories. The flooding was it stirring. The Tidewater Seven and the Deepborn put aside their distrust and fight it together, with ships' crews, ordinary people and Wren. At the height of the battle Carmen Solano sacrifices the Pearl Chamber, bringing her floating palace down on Undal to drive it under. Marisol Vega does not appear. The battle can be the arc's big confrontation, but keep it clear and focused on people.",
             beats: [
               "Theo breaks the seal under the harbor, and Undal rises from the black water.",
-              "Vela fights Undal together, each in their own way, and Wren fights with them. The Throne does not come.",
+              "Carmen Solano calls on the Deepborn, and the Tidewater Seven and the Deepborn put aside their distrust to fight Undal together, with Wren beside them. The Throne does not come.",
+                "Carmen Solano brings the Pearl Chamber down on Undal, sacrificing her palace and everything in it.",
               "Vela drives Undal back under the sea and seals it again on its own, without its Throne."
             ],
             hints: [
@@ -657,7 +692,7 @@ window.SOLWYN_SAMPLE = {
           {
             id: "c12",
             title: "The Price of a Deal",
-            goal: "Sera Marin reveals to Wren that she is Marisol Vega, alive: her death was staged, and Vela has just proven it can stand without her. She keeps a deal made long before with Nadia Orlova and hands her the Mandate of the Coastlands, calmly and formally, as a fair bargain, not a theft. Orlova's own business in Vela ends here. Neither of them explains why Solwyn wants it.",
+            goal: "Sera Marin reveals to Wren that she is Marisol Vega, alive: her death was staged, and Vela has just proven it can stand without her. She keeps a deal made long before with Nadia Orlova and hands her the Mandate of the Coastlands, calmly and formally, as a fair bargain, not a theft. Orlova's own business in Vela ends here. The Tidewater Seven and the Deepborn learn the Throne is alive. Neither of them explains why Solwyn wants it.",
             beats: [
               "Sera brings Wren to a quiet place, where Nadia Orlova is waiting.",
               "Sera reveals she is Marisol Vega, alive, and why she let Vela believe she was dead.",

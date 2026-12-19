@@ -217,6 +217,16 @@ report(/Never use em dashes/.test(fs.readFileSync(path.join(ROOT, 'js/memory.js'
   report(!/[“”"]{2}/.test(shown) && JSON.stringify(plan) === JSON.stringify(want), 'doubled quote cleaned; a stray quote leaves the paragraph to the narrator', plan, want);
 }
 
+// The narrator's private cast record decides the voices of minor and unnamed speakers, and stays hidden.
+{
+  const raw = '[[CAST: calder = Ruth Calder, woman | clerk = the young clerk, man | ellis = Mara Ellis, woman]]\nThe clerk looks up from the ledger. [[V: clerk]]"The forms are late again."\n\n[[V: calder]]"Then we wait," she says, and Mara Ellis laughs.\n\n[[V: ellis]]"We always wait."\n\n[[V: stranger]]"Who is that?"';
+  const plan = V.readingPlan(V.resolve(raw, world, cast), world, cast).map(p => p.role + ': ' + p.text);
+  const want = ['narrator: The clerk looks up from the ledger.', 'male: The forms are late again.', 'female: Then we wait,', 'narrator: she says, and Mara Ellis laughs.', 'ellis: We always wait.', 'narrator: Who is that?'];
+  report(JSON.stringify(plan) === JSON.stringify(want), 'cast record: Ruth Calder and the clerk get default voices by gender, majors their own, unmatched the narrator', plan, want);
+  report(!/CAST|calder =|clerk =/.test(M.visibleText(raw)) && !plan.join(' ').includes('CAST'), 'cast record never shown or read aloud', M.visibleText(raw).slice(0, 80), '');
+  report(V.narratorRule().includes('[[CAST:') && /Always write in present tense/.test(fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8')), 'narrator asked for a cast record and present tense', '', '');
+}
+
 // Fresh descriptions: repeated phrases and openings from recent replies are collected.
 {
   const a = 'The Crown Hall smells of coffee and wet wool. Mara Ellis paces between the folding chairs.\n\n[[V: ellis]]"Ten days," she says. "We have ten days."\n\nOutside, the city is breathing easily for the first time in a week.';

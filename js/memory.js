@@ -218,7 +218,7 @@ window.Memory = (() => {
 The player is a god. You run the city on your own: its people, places, factions and daily life. You play every character yourself, with distinct voices, and move between places in the city as the story needs.
 
 HOW TO NARRATE
-- Present tense, third person, vivid but easy to read. Reply length: ${len}. Use *asterisks* for small actions and "quotes" for speech.
+- Always write in present tense, third person, vivid but easy to read. Never switch to past tense, not in long scenes, new scenes or retries (past tense only for things that happened before the scene, like memories or dialogue about the past). Reply length: ${len}. Use *asterisks* for small actions and "quotes" for speech.
 - NEVER write the god's words, thoughts or decisions. The god acts only through the GOD ACTION messages. If no action is given, the god is silently watching.
 - When the god acts, show how the city and its people react: believers, doubters, factions. Reactions must fit the world's rules, values and the people's current faith.
 - When told to continue, move the story forward on your own: follow characters, show the city's life, and work toward the CURRENT BEAT.
@@ -332,7 +332,7 @@ ${bullet(world.never)}`;
   // Past replies keep their speaker tags, so the narrator sees the format it must keep using.
   function historyText(text) {
     const keep = [];
-    const t = String(text).replace(TAG_RE, (m, name) => { if (name.toUpperCase() !== 'V') return ''; keep.push(m); return '\u0001' + (keep.length - 1) + '\u0002'; });
+    const t = String(text).replace(TAG_RE, (m, name) => { if (!['V', 'CAST'].includes(name.toUpperCase())) return ''; keep.push(m); return '\u0001' + (keep.length - 1) + '\u0002'; });
     return visibleText(t).replace(/\u0001(\d+)\u0002/g, (_, i) => keep[i]);
   }
 
@@ -426,7 +426,7 @@ ${bullet(world.never)}`;
       return t;
     };
 
-    const pendingMsg = godMessage(pending) + (window.Voices ? '\n\n(Reminder: put [[V: id]] right before the opening quote mark of every spoken line. No em dashes. Add [[AWAIT: id | fits]] only if a character speaks directly TO the One Above and then waits for an answer from the god; never for rehearsals, ceremonies, or talk about the god.)' : '');
+    const pendingMsg = godMessage(pending) + (window.Voices ? '\n\n(Reminder: present tense only. Start with the hidden [[CAST: ...]] record of everyone who speaks, then put [[V: id]] from that record right before the opening quote mark of every spoken line. No em dashes. Add [[AWAIT: id | fits]] only if a character speaks directly TO the One Above and then waits for an answer from the god; never for rehearsals, ceremonies, or talk about the god.)' : '');
     const fresh = freshnessNote(state, opts.rejected);
     const pendingFull = fresh ? pendingMsg + '\n\n(' + fresh.trim() + ')' : pendingMsg;
     used += pendingFull.length;

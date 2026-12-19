@@ -237,13 +237,43 @@ window.Voices = (() => {
 
   const genderOfSpeaker = (s, cast) => GENERIC[s] || (cast.byId.get(s) || {}).g || '';
 
-  /** Map a tag's text to a speaker id: an exact id, or an exact full name or title. */
-  function tagSpeaker(v, cast) {
+  /** The narrator's private cast record for one reply, written before the story:
+   *  [[CAST: calder = Ruth Calder, woman | clerk = the young clerk, man]]  ->  Map id -> { name, g } */
+  function castRecord(raw) {
+    const rec = new Map();
+    String(raw).replace(/\[\[\s*CAST\s*:([\s\S]*?)\]\]/gi, (_, body) => {
+      body.split(/[|;\n]/).forEach(item => {
+        const m = item.match(/^\s*([^=]+?)\s*=\s*(.+?)\s*$/);
+        if (!m) return;
+        const id = m[1].trim().toLowerCase().replace(/^the\s+/, '');
+        const parts = m[2].split(',').map(x => x.trim()).filter(Boolean);
+        let g = '';
+        const last = (parts[parts.length - 1] || '').toLowerCase();
+        if (/^(?:a\s+)?(?:woman|female|girl|she|she\/her|lady|f)$/.test(last)) { g = 'f'; parts.pop(); }
+        else if (/^(?:a\s+)?(?:man|male|boy|he|he\/him|m)$/.test(last)) { g = 'm'; parts.pop(); }
+        if (id) rec.set(id, { name: parts.join(', '), g });
+      });
+      return '';
+    });
+    return rec;
+  }
+
+  /** Map a tag's text to a speaker id: an exact id, an id from the reply's cast record, or an exact full name or title. */
+  function tagSpeaker(v, cast, record) {
     if (v == null) return null;
     const k = String(v).trim().toLowerCase().replace(/^the\s+/, '');
     if (!k) return null;
     if (k === 'narrator' || k === 'male' || k === 'female') return k;
     if (cast.byId.has(k)) return k;
+    const rec = record && record.get(k);
+    if (rec) {
+      // A known person keeps their own voice (or their entry's gender); anyone else gets the default voice by gender.
+      const who = cast.lookup.get(rec.name.toLowerCase().replace(/^the\s+/, '')) || cast.lookup.get(k);
+      if (who && (who.major || who.g)) return who.id;
+      if (rec.g) return rec.g === 'f' ? 'female' : 'male';
+      if (who) return who.id;
+      return null;
+    }
     if (/^npc[_ -]?m(ale)?$/.test(k) || k === 'man') return 'male';
     if (/^npc[_ -]?f(emale)?$/.test(k) || k === 'woman') return 'female';
     const p = cast.lookup.get(k);
@@ -282,6 +312,7 @@ window.Voices = (() => {
    */
   function resolve(raw, world, cast = castFor(world)) {
     const paras = parse(raw);
+    const record = castRecord(raw);
     const segs = [];
     const quotes = [];
     let lastQ = null;
@@ -296,7 +327,8 @@ window.Voices = (() => {
         const beforeAll = p.segs.slice(0, si).filter(x => x.k === 'n').map(x => x.t).join(' ');
         const ctx = { paraSubjects, beforeSubjects: subjects(beforeAll, cast) };
         const attr = fromAttr(attrAfter(after, cast) || attrBefore(before, cast), ctx);
-        const tag = tagSpeaker(s.tag, cast);
+        const tag = tagSpeaker(s.tag, cast, record);
+        const recorded = !!(s.tag && record.has(String(s.tag).trim().toLowerCase().replace(/^the\s+/, '')));
         const r = { t: s.t, q: true, n: quotes.length + 1, s: null, sure: false, how: '', pi, para: p };
         const words = s.t.trim().split(/\s+/).filter(Boolean).length;
         const inline = !attr && before && !/[,:—–]\s*$/.test(before) && /\S\s*$/.test(before) && !/[.!?…]["”’)]*\s*$/.test(before) && words <= 5;
@@ -304,7 +336,7 @@ window.Voices = (() => {
         if (tag && tag !== 'narrator') {
           if (attr && attr.s && clash(tag, attr.s, cast)) Object.assign(r, { s: null, how: 'conflict', hint: [tag, attr.s] });
           else if (attr && attr.g && !attr.s && genderOfSpeaker(tag, cast) && genderOfSpeaker(tag, cast) !== attr.g) Object.assign(r, { s: null, how: 'conflict', hint: [tag] });
-          else if (s.loose && !(attr && attr.s === tag) && !(paraSubjects.who.length === 1 && paraSubjects.who[0].id === tag)) Object.assign(r, { s: null, how: 'loose-tag', hint: [tag] });
+          else if (s.loose && !recorded && !(attr && attr.s === tag) && !(paraSubjects.who.length === 1 && paraSubjects.who[0].id === tag)) Object.assign(r, { s: null, how: 'loose-tag', hint: [tag] });
           else Object.assign(r, { s: tag, sure: true, how: 'tag' });
         } else if (tag === 'narrator') {
           if (attr && (attr.s || attr.g)) Object.assign(r, { s: null, how: 'conflict', hint: attr.s ? [attr.s] : [] });
@@ -449,12 +481,15 @@ Who speaks ${ask}? Reply only with JSON like {"Q1":"orlova","Q2":"male"}, using 
   /** The dialogue rules added to the narrator's instructions. */
   function narratorRule() {
     return `SPEAKER TAGS (hidden from the player; required)
-- Put a speaker tag right before the opening quote mark of EVERY line of spoken dialogue, with no space: [[V: id]]"Words."
+- BEFORE writing the reply, work out exactly who will speak in it. Start the reply with a private cast record on its own first line, listing every speaker with an id, their name or a short description, and their gender:
+  [[CAST: ellis = Mara Ellis, woman | calder = Ruth Calder, woman | clerk = the young clerk, man]]
+  Use the fixed ids below for those characters. For anyone else, make a short lowercase id (calder, clerk, guard2). The record is only for your own records and the voices: it is hidden, so never mention it or refer to it in the story.
+- Put a speaker tag right before the opening quote mark of EVERY line of spoken dialogue, with no space: [[V: id]]"Words." Every id must match someone in this reply's CAST record.
 - Use exactly ONE quote mark to open and ONE to close. Never put a quote mark before the tag or a second one after it. Wrong: “[[V: id]]"Words." or [[V: id]]“"Words." Right: [[V: id]]"Words."
 - If one line is split by narration ("Wait," she said, "listen."), tag both halves.
 - ids: ${CAST.map(c => c.id + ' = ' + c.name).join('; ')}.
-- Anyone else who speaks: [[V: male]] or [[V: female]]. Quoted words nobody says aloud (a sign, a letter, a title): [[V: narrator]].
-- Use only these ids. Never write tags anywhere else, and never mention them.`;
+- Quoted words nobody says aloud (a sign, a letter, a title): [[V: narrator]].
+- Use only ids from the record (or narrator). Never write tags anywhere else, and never mention them.`;
   }
 
   /** Does an [[AWAIT: id]] tag hold up? The named speaker must actually say something in the reply
@@ -470,5 +505,5 @@ Who speaks ${ask}? Reply only with JSON like {"Q1":"orlova","Q2":"male"}, using 
     return quotes.some(s => !s.sure || s.s === id || voiceRole(s.s, cast) === id);
   }
 
-  return { CAST, ROLES, castFor, parse, resolve, checkMessages, applyCheck, parseAnswer, readingPlan, voiceRole, narratorRule, tagSpeaker, undash, awaitHolds, fixQuotes, quotesBalanced };
+  return { CAST, ROLES, castFor, parse, resolve, checkMessages, applyCheck, parseAnswer, readingPlan, voiceRole, narratorRule, tagSpeaker, castRecord, undash, awaitHolds, fixQuotes, quotesBalanced };
 })();

@@ -141,7 +141,8 @@ window.AI = (() => {
     const talk = act && /\b(talk|speak|argue|discuss)/i.test(act.text || '');
     const p5 = talk ? '\n\nOrlova turns from the window of the Summit Chamber.\n\n[[V: orlova]]"You felt that too," she says.\n\n[[V: brandt]]"Everyone in the Spire felt it," Brandt says. "Even the snow stopped to listen."' : '';
     const p4 = asks ? `\n\n${who} looks up at the sky. [[V: female]]"If you are listening, please answer me."` : '';
-    return `${p1}\n\n${p2}${p5}\n\n${p3}${p4}\n\n${tags.join('\n')}`;
+    const rec = [talk ? 'orlova = Nadia Orlova, woman | brandt = Mikhail Brandt, man' : '', asks ? 'female = a woman in the street, woman' : ''].filter(Boolean).join(' | ');
+    return `${rec ? '[[CAST: ' + rec + ']]\n' : ''}${p1}\n\n${p2}${p5}\n\n${p3}${p4}\n\n${tags.join('\n')}`;
   }
 
   async function demoChat(o) {

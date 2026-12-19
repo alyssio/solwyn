@@ -131,7 +131,7 @@ try {
   const p1 = await evaluate(`return SOLWYN_DEBUG.lastPrompt.messages[0].content`);
   check('prompt has world bible with edits', p1.includes('WORLD BIBLE') && p1.includes('Lantern Bay') && p1.includes('moon is always full'));
   check('prompt has never-allowed list', p1.includes('NEVER ALLOWED'));
-  check('narrator told to tag every spoken line, reminded each turn', p1.includes('SPEAKER TAGS') && p1.includes('[[V: id]]') && p1.includes('orlova = Nadia Orlova') && (await evaluate(`return SOLWYN_DEBUG.lastPrompt.messages.at(-1).content`)).includes('Reminder: put [[V: id]]'));
+  check('narrator told to tag every spoken line, reminded each turn', p1.includes('SPEAKER TAGS') && p1.includes('[[V: id]]') && p1.includes('orlova = Nadia Orlova') && (await evaluate(`return SOLWYN_DEBUG.lastPrompt.messages.at(-1).content`)).includes('put [[V: id]] from that record'));
   check('narrator told to use American English spelling', p1.includes('American English spelling'));
   check('snow sits behind the story text', await evaluate(`return getComputedStyle(document.querySelector('.snow')).zIndex === '0' && getComputedStyle(document.querySelector('#app')).zIndex === '2' && getComputedStyle(document.querySelector('#feed')).transform !== 'none'`));
   check('prompt has only the current chapter', p1.includes("The Sovereign's Report") && !p1.includes('A cable car stops dead'));
@@ -174,6 +174,7 @@ try {
   check('glow clears as soon as the god acts', await evaluate(`return !document.querySelector('#btn-act').classList.contains('beckon') && !document.querySelector('#action-chips .chip.fit')`));
   await waitFor(`SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').length === 4 && !document.querySelector('#screen-play.busy')`);
   check('tags hidden from story text', await evaluate(`return !document.querySelector('#feed').textContent.includes('[[')`));
+  check('cast record kept in the reply but never on screen', await evaluate(`return SOLWYN.S.campaign.log.some(e => e.role === 'narrator' && e.text.includes('[[CAST:')) && !/CAST|= a woman in the street/.test(document.querySelector('#feed').textContent)`));
   {
     const n = await evaluate(`const c = SOLWYN.S.campaign; c.log.push({ id: 'n_wait', role: 'narrator', at: Date.now(), text: 'A woman looks up. [[V: female]]"One Above, are you there?"\\n\\n[[AWAIT: female | speak]]' }); SOLWYN.go('settings'); SOLWYN.go('play'); const lit = !!document.querySelector('#action-chips .chip.fit'); document.querySelector('#btn-continue').click(); return lit && !document.querySelector('#action-chips .chip.fit') ? c.log.filter(e => e.role === 'narrator').length : -1`);
     check('chip glow clears as soon as Continue is tapped', n > 0);

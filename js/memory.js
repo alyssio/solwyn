@@ -63,7 +63,7 @@ window.Memory = (() => {
 
   /** Text for display: complete tags removed, a trailing unfinished "[[" hidden. */
   function visibleText(text) {
-    let t = String(text).replace(TAG_RE, '');
+    let t = String(window.Voices ? window.Voices.fixQuotes(text) : text).replace(TAG_RE, '');
     if (window.Voices) t = window.Voices.undash(t);
     const open = t.lastIndexOf('[[');
     if (open !== -1 && t.indexOf(']]', open) === -1) t = t.slice(0, open);

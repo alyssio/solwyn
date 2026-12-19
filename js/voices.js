@@ -100,12 +100,45 @@ window.Voices = (() => {
   }
 
   /* ---------- Splitting a reply into narration and quoted lines ---------- */
+  /** Two quote marks in a row (the narrator's own curly quote plus the tag rule's straight one, with or
+   *  without a speaker tag between them, like “[[V: x]]"Words or ?"”) become one, with the tag in front. */
+  function fixQuotes(raw) {
+    return String(raw).replace(/([“”"])(\[\[\s*V\s*:[^\]]*\]\])?([“”"])/g, (m, a, tag, b, off, all) => {
+      if (a === '”' && b === '“') return m;   // a closing and an opening mark: two lines touching
+      const opening = /[^\s“”"]/.test(all[off + m.length] || '') && !/\w/.test(all[off - 1] || '');
+      const keep = opening ? (a !== '”' ? a : b) : (a !== '“' ? a : b);
+      return (tag || '') + keep;
+    });
+  }
+
+  /** Do a paragraph's quote marks add up? Every opening mark must be closed, curly marks the right way
+   *  round, no empty quotes. If not, the whole paragraph is read by the narrator. Returns 'open' when the
+   *  only gap is a speech left open at the end (fine if the next paragraph opens with a quote mark). */
+  function quotesBalanced(line) {
+    let inQ = false, empty = false;
+    const t = line.replace(/\u0001[^\u0002]*\u0002/g, '');
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (ch !== '“' && ch !== '”' && ch !== '"') { if (inQ && /\S/.test(ch)) empty = false; continue; }
+      if (!inQ) { if (ch === '”') return false; inQ = true; empty = true; }
+      else { if (ch === '“' || empty) return false; inQ = false; }
+    }
+    return inQ ? 'open' : true;
+  }
+
   function parse(raw) {
-    const text = String(raw).replace(TAG_RE, (_, name, arg) => name.toUpperCase() === 'V' ? '\u0001' + String(arg || '').trim() + '\u0002' : '');
+    const text = fixQuotes(raw).replace(TAG_RE, (_, name, arg) => name.toUpperCase() === 'V' ? '\u0001' + String(arg || '').trim() + '\u0002' : '');
     const paras = [];
     let carry = false;   // previous paragraph ended inside an open quote
-    text.split(/\n+/).forEach(line => {
-      if (!line.replace(/\u0001[^\u0002]*\u0002/g, '').trim()) return;
+    const lines = text.split(/\n+/).filter(l => l.replace(/\u0001[^\u0002]*\u0002/g, '').trim());
+    lines.forEach((line, li) => {
+      const ok = quotesBalanced(line);
+      const opensNext = /^\s*(?:\u0001[^\u0002]*\u0002\s*)*[“"]/.test(lines[li + 1] || '');
+      if (!ok || (ok === 'open' && !opensNext)) {   // a stray quote mark must never flip who reads what
+        paras.push({ segs: [{ k: 'n', t: line.replace(/\u0001[^\u0002]*\u0002/g, '') }] });
+        carry = false;
+        return;
+      }
       const segs = [];
       let buf = '', inQ = false, pending = null, q = null;
       const pushNarr = () => { if (buf) segs.push({ k: 'n', t: buf }); buf = ''; };
@@ -417,6 +450,7 @@ Who speaks ${ask}? Reply only with JSON like {"Q1":"orlova","Q2":"male"}, using 
   function narratorRule() {
     return `SPEAKER TAGS (hidden from the player; required)
 - Put a speaker tag right before the opening quote mark of EVERY line of spoken dialogue, with no space: [[V: id]]"Words."
+- Use exactly ONE quote mark to open and ONE to close. Never put a quote mark before the tag or a second one after it. Wrong: “[[V: id]]"Words." or [[V: id]]“"Words." Right: [[V: id]]"Words."
 - If one line is split by narration ("Wait," she said, "listen."), tag both halves.
 - ids: ${CAST.map(c => c.id + ' = ' + c.name).join('; ')}.
 - Anyone else who speaks: [[V: male]] or [[V: female]]. Quoted words nobody says aloud (a sign, a letter, a title): [[V: narrator]].
@@ -436,5 +470,5 @@ Who speaks ${ask}? Reply only with JSON like {"Q1":"orlova","Q2":"male"}, using 
     return quotes.some(s => !s.sure || s.s === id || voiceRole(s.s, cast) === id);
   }
 
-  return { CAST, ROLES, castFor, parse, resolve, checkMessages, applyCheck, parseAnswer, readingPlan, voiceRole, narratorRule, tagSpeaker, undash, awaitHolds };
+  return { CAST, ROLES, castFor, parse, resolve, checkMessages, applyCheck, parseAnswer, readingPlan, voiceRole, narratorRule, tagSpeaker, undash, awaitHolds, fixQuotes, quotesBalanced };
 })();

@@ -209,6 +209,14 @@ report(glow('[[V: sovereign]]"One Above. I await your word."\n\n[[AWAIT: soverei
 report(/\[\[AWAIT: id \| fits\]\]\s+ONLY when/.test(M.narratorRules ? M.narratorRules({ world, settings: {} }) : fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8')), 'narrator rule asks for [[AWAIT: id]] only on direct address', '', '');
 report(/Never use em dashes/.test(fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8')), 'narrator rule forbids em dashes, including dialogue', '', '');
 
+// A doubled quote mark (“[[V: id]]"...) is cleaned before showing and reading, and never flips the voices.
+{
+  const raw = 'Ilse leans back. “[[V: novak]]"You want the truth?” she asks. “Then sit down.”\n\nA stray “quote, and [[V: brandt]]"Fine," Brandt says.';
+  const shown = M.visibleText(raw), plan = V.readingPlan(V.resolve(raw, world, cast), world, cast).map(p => p.role + ': ' + p.text);
+  const want = ['narrator: Ilse leans back.', 'novak: You want the truth?', 'narrator: she asks.', 'novak: Then sit down.', 'narrator: A stray “quote, and "Fine," Brandt says.'];
+  report(!/[“”"]{2}/.test(shown) && JSON.stringify(plan) === JSON.stringify(want), 'doubled quote cleaned; a stray quote leaves the paragraph to the narrator', plan, want);
+}
+
 // Fresh descriptions: repeated phrases and openings from recent replies are collected.
 {
   const a = 'The Crown Hall smells of coffee and wet wool. Mara Ellis paces between the folding chairs.\n\n[[V: ellis]]"Ten days," she says. "We have ten days."\n\nOutside, the city is breathing easily for the first time in a week.';

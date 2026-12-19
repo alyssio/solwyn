@@ -19,6 +19,7 @@ window.SOLWYN_SAMPLE = {
       "The dead do not come back.",
       "Solwyn is modern: phones, radio, television, trams, cable cars and electric light. Heat and power come from the Works deep in the mountain. Ordinary people have no magic.",
       "The sea of clouds always lies below the city. The only ways down are the cable line and the mountain road.",
+      "Same-sex relationships are completely normal in Solwyn, and nobody treats them as unusual. Every so often, show gay relationships between characters (never involving the One Above): couples, crushes, flirting, tension or long-time partners, including among the Hands where it fits their personality. Keep it natural and occasional, woven into the story, not in every scene and never forced.",
     ],
     values: [
       "Loyalty to the Sovereign and the Pale Crown is a point of pride.",
@@ -35,6 +36,8 @@ window.SOLWYN_SAMPLE = {
       "No graphic gore or cruelty for its own sake.",
       "Never add new gods, lands or magic systems that are not in this world bible.",
       "Nothing medieval: no knights, swords, castles or feudal lords.",
+      "No romance, flirting, or sexual or romantic feelings between the One Above and any character. The Sovereign and everyone else can be warm, kind, affectionate and devoted toward the One Above, the way people are toward a god they love and trust, but never romantic or sexual. The One Above's signs and blessings are never read as romantic.",
+      "No straight relationships. Men and women can only be coworkers or friends, never romantic. No flirting, crushes, attraction, hints or teasing about romance between a man and a woman, and no characters suggesting or joking that they would make a good couple.",
     ],
     entries: [
       { id: "e_one", type: "god", name: "The One Above", aliases: "One Above",

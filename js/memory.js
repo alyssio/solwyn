@@ -224,6 +224,8 @@ HOW TO NARRATE
 - When told to continue, move the story forward on your own: follow characters, show the city's life, and work toward the CURRENT BEAT.
 - Always use American English spelling (neighbor, color, honor, center, gray, realize).
 - Never use em dashes (—) anywhere in the story, including dialogue. Use commas, periods, or ellipses (...) instead.
+- Describe every scene fresh. Never reuse descriptive phrases, images, comparisons or sentence openings from your recent replies (see the DO NOT REUSE list), even when you return to the same place or write a scene again. Facts can come back, but in new words, and do not keep restating the same fact (like how many days are left) unless it changed.
+- Avoid stock openings like "The room smells of...", "The air is thick with...", "The city breathes..." or starting a scene on a smell. Open on a person doing something, a line of dialogue, or one specific, unexpected detail.
 - Stay strictly inside the WORLD BIBLE and the CHRONICLE. Facts in them are permanent. Dead characters stay dead. Never contradict an earlier event.
 
 PACING (very important)
@@ -340,6 +342,65 @@ ${bullet(world.never)}`;
     return null;
   }
 
+  /* ---- Freshness: phrases from recent replies the narrator must not reuse ---- */
+  const COMMON = new Set(('a an the and or but if then than so as at by for from in into of on onto off out over to up with without about above after again against all am are '
+    + 'be been being below between both can could did do does doing down during each few further had has have having he her here hers herself him himself his how i '
+    + 'is it its itself just me more most my myself no nor not now once only other our ours ourselves own same she should some such that their theirs them themselves '
+    + 'there these they this those through too under until very was we were what when where which while who whom why will would you your yours yourself yet still '
+    + 'one says said asks asked like back around across toward towards before behind beside near again even much many every another something nothing').split(' '));
+  const isContent = w => w.length > 2 && !COMMON.has(w.toLowerCase());
+  const isName = w => /^[A-Z]/.test(w);
+
+  /** Distinctive phrases from the last few replies: openings, phrases already repeated across replies,
+   *  and descriptive clauses. Kept short; it is a reminder list, not a transcript. */
+  function stalePhrases(texts, max = 24) {
+    const plain = texts.map(t => visibleText(String(t)).replace(/\*/g, '').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").trim()).filter(Boolean);
+    const openings = [], repeated = [], phrases = [];
+    const seen = new Map();   // n-gram -> set of reply indexes
+    plain.forEach((t, ri) => {
+      const first = (t.split(/(?<=[.!?])\s+|\n+/)[0] || '').split(/\s+/).slice(0, 7).join(' ').replace(/[,;:"]+$/, '');
+      if (first.split(' ').length >= 3) openings.push(first);
+      for (const clause of t.split(/[.,;:!?"()\n]+/)) {
+      const orig = clause.replace(/[^A-Za-z' ]+/g, ' ').split(/\s+/).filter(Boolean), words = orig.map(w => w.toLowerCase());
+      for (let n = 2; n <= 4; n++) for (let i = 0; i + n <= words.length; i++) {
+        const g = words.slice(i, i + n), o = orig.slice(i, i + n);
+        if (!isContent(g[0]) || !isContent(g[n - 1]) || g.filter(isContent).length < 2 || o.every(isName)) continue;
+        const k = g.join(' ');
+        if (!seen.has(k)) seen.set(k, new Set());
+        seen.get(k).add(ri);
+      }
+      }
+      // descriptive clauses from the narration (not dialogue): 3 to 10 words with at least 3 content words
+      t.replace(/"[^"]*"/g, ' | ').split(/[.,;:!?|\n()]+/).map(x => x.trim()).forEach(cl => {
+        const w = cl.split(/\s+/);
+        if (w.length >= 3 && w.length <= 10 && w.filter(isContent).length >= 3 && !w.every(isName)) phrases.push(cl);
+      });
+    });
+    // n-grams used in two or more replies, longest first, skipping ones inside a longer pick
+    [...seen].filter(([, r]) => r.size >= 2).map(([k]) => k).sort((a, b) => b.split(' ').length - a.split(' ').length)
+      .forEach(k => { if (!repeated.some(r => r.includes(k))) repeated.push(k); });
+    const out = [], has = x => out.some(y => y.toLowerCase().includes(x.toLowerCase()) || x.toLowerCase().includes(y.toLowerCase()));
+    for (const x of [...repeated.slice(0, 10), ...phrases.reverse()]) { if (out.length >= max) break; if (!has(x)) out.push(x); }
+    return { openings: [...new Set(openings)].slice(-6), phrases: out };
+  }
+
+  /** The "do not reuse" note sent with every turn, plus a stronger note on Retry. */
+  function freshnessNote(state, rejected) {
+    const recent = state.campaign.log.filter(e => e.role === 'narrator').slice(-6).map(e => e.text);
+    const { openings, phrases } = stalePhrases([...new Set(rejected ? [...recent, rejected] : recent)]);
+    let note = '';
+    if (rejected) {
+      const first = stalePhrases([rejected]).openings[0];
+      note += `RETRY: the player rejected your last attempt at this reply. Write it noticeably differently: a different opening, different details and images, different sentence shapes.${first ? ` The rejected attempt began "${first}..." so do not begin that way.` : ''}\n`;
+    }
+    if (phrases.length || openings.length) {
+      note += 'DO NOT REUSE these phrases and images from your recent replies, or close variations of them; describe things fresh:\n'
+        + phrases.map(p => `- "${p}"`).join('\n')
+        + (openings.length ? '\nDo not open the way recent replies opened:\n' + openings.map(p => `- "${p}..."`).join('\n') : '');
+    }
+    return note;
+  }
+
   const clip = (s, n) => s.length <= n ? s : s.slice(0, Math.max(0, n - 20)) + '\n[…trimmed]';
 
   /**
@@ -348,7 +409,7 @@ ${bullet(world.never)}`;
    * Then by priority: chronicle, running summary, lore lookups, revealed clues,
    * entry index, past summaries (newest first), recent turns (newest first).
    */
-  function buildPrompt(state, pending) {
+  function buildPrompt(state, pending, opts = {}) {
     const budget = Math.max(6000, Number(state.settings.contextChars) || CFG.defaults.contextChars);
     const thread = currentThread(state);
     const c = state.campaign;
@@ -366,7 +427,9 @@ ${bullet(world.never)}`;
     };
 
     const pendingMsg = godMessage(pending) + (window.Voices ? '\n\n(Reminder: put [[V: id]] right before the opening quote mark of every spoken line. No em dashes. Add [[AWAIT: id | fits]] only if a character speaks directly TO the One Above and then waits for an answer from the god; never for rehearsals, ceremonies, or talk about the god.)' : '');
-    used += pendingMsg.length;
+    const fresh = freshnessNote(state, opts.rejected);
+    const pendingFull = fresh ? pendingMsg + '\n\n(' + fresh.trim() + ')' : pendingMsg;
+    used += pendingFull.length;
     const rules = take('Narrator rules', narratorRules(state));
     const core = take('World bible', worldCore(state.world), budget * 0.45);
     const where = take('Current chapter', threadSection(state, thread), budget * 0.15);
@@ -407,7 +470,7 @@ ${bullet(world.never)}`;
 
     const system = [rules, core, index, lore, sums.length ? '# STORY SO FAR (earlier chapters)\n' + sums.join('\n') : '', clues, chron, soFar, where]
       .filter(Boolean).join('\n\n');
-    const messages = [{ role: 'system', content: system }, ...recent, { role: 'user', content: pendingMsg }];
+    const messages = [{ role: 'system', content: system }, ...recent, { role: 'user', content: pendingFull }];
     const total = messages.reduce((n, m) => n + m.content.length, 0);
     return { messages, report, total, budget, thread, lore: found };
   }
@@ -429,7 +492,7 @@ ${bullet(world.never)}`;
 
   return {
     newCampaign, chapterList, findChapter, findSide, currentThread, availableSides, beatsOf,
-    parseTags, visibleText, awaitOf, applyTags, autoMeet, lookupLore, buildPrompt, summaryMessages, transcript,
+    parseTags, visibleText, awaitOf, stalePhrases, applyTags, autoMeet, lookupLore, buildPrompt, summaryMessages, transcript,
     ACTION_LABELS,
   };
 })();

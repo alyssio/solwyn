@@ -1042,13 +1042,13 @@
   function snapshot() { const { log, ...rest } = S.campaign; return JSON.stringify(rest); }
 
   /** One full turn: god entry → prompt → streamed narration → memory updates. */
-  async function takeTurn(godEntry) {
+  async function takeTurn(godEntry, opts = {}) {
     if (busy) return;
     repairPosition();
     const c = S.campaign;
     const before = snapshot();
     const pending = { ...godEntry, id: godEntry.id || uid('g'), role: 'god', at: Date.now() };
-    const built = M.buildPrompt(S, pending);
+    const built = M.buildPrompt(S, pending, { rejected: opts.rejected });
     lastBuilt = { ...built, at: Date.now() };
     window.SOLWYN_DEBUG.lastPrompt = built;
 
@@ -1231,7 +1231,7 @@
     S.campaign = { ...JSON.parse(c.log[ni].before), log };
     await flush('campaign');
     renderers.play();
-    return god || { kind: 'continue' };
+    return { ...(god || { kind: 'continue' }), rejected: c.log[ni].text };
   }
 
   function setMode(m) {
@@ -1315,7 +1315,7 @@
       if (e.target.closest('[data-more]')) { feedLimit += 80; const h = feed.scrollHeight; renderFeed(); feed.scrollTop = feed.scrollHeight - h; return; }
       if (busy) return;
       if (e.target.closest('[data-undo]')) { const g = await undoLastTurn(); if (g && g.text) { input.value = g.text; setMode(g.mode); autoGrow(input); setActOpen(true); } return; }
-      if (e.target.closest('[data-retry]')) { const g = await undoLastTurn(true); if (g) takeTurn({ kind: g.kind, mode: g.mode, text: g.text }); }
+      if (e.target.closest('[data-retry]')) { const g = await undoLastTurn(true); if (g) takeTurn({ kind: g.kind, mode: g.mode, text: g.text }, { rejected: g.rejected }); }
     });
   }
 

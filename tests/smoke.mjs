@@ -217,6 +217,18 @@ try {
   await sleep(500);
   check('undo removes the last turn', await evaluate(`return SOLWYN.S.campaign.log.length === ${before}`));
 
+  // Retry tells the narrator its last attempt was rejected, and every turn carries a do-not-reuse list
+  {
+    const rejectedStart = await evaluate(`const n = SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').at(-1); return Memory.stalePhrases([n.text]).openings[0]`);
+    await evaluate(`document.querySelector('[data-retry]').click()`);
+    await sleep(300);
+    await waitFor(`!document.querySelector('#screen-play.busy')`);
+    const msg = await evaluate(`return SOLWYN_DEBUG.lastPrompt.messages.at(-1).content`);
+    check('Retry tells the narrator the last attempt was rejected', msg.includes('RETRY: the player rejected your last attempt') && msg.includes(`began "${rejectedStart}..."`));
+    check('each turn sends a do-not-reuse list', msg.includes('DO NOT REUSE these phrases'));
+    check('retry note is not saved into the story log', await evaluate(`return !JSON.stringify(SOLWYN.S.campaign.log).includes('rejected')`));
+  }
+
   // Copy button on every narrator response
   check('copy button on each narrator response', await evaluate(`const n = document.querySelectorAll('#feed .msg.narr').length; return n > 1 && document.querySelectorAll('#feed .msg.narr [data-copy]').length === n`));
   await evaluate(`window.__copied = null; navigator.clipboard.writeText = t => { window.__copied = t; return Promise.resolve(); }; document.querySelector('#feed .msg.narr [data-copy]').click();`);

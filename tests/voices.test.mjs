@@ -209,6 +209,18 @@ report(glow('[[V: sovereign]]"One Above. I await your word."\n\n[[AWAIT: soverei
 report(/\[\[AWAIT: id \| fits\]\]\s+ONLY when/.test(M.narratorRules ? M.narratorRules({ world, settings: {} }) : fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8')), 'narrator rule asks for [[AWAIT: id]] only on direct address', '', '');
 report(/Never use em dashes/.test(fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8')), 'narrator rule forbids em dashes, including dialogue', '', '');
 
+// Fresh descriptions: repeated phrases and openings from recent replies are collected.
+{
+  const a = 'The Crown Hall smells of coffee and wet wool. Mara Ellis paces between the folding chairs.\n\n[[V: ellis]]"Ten days," she says. "We have ten days."\n\nOutside, the city is breathing easily for the first time in a week.';
+  const b = 'The rehearsal room smells of coffee and wet wool. Theo Hale leans in the doorway.\n\n[[V: theo]]"Ten days," he says.\n\nThe city is breathing easily tonight.';
+  const r = M.stalePhrases([a, b]), all = r.phrases.join(' | ');
+  report(['coffee and wet wool', 'ten days', 'city is breathing easily'].every(x => all.includes(x)), 'repeated phrases are caught', r.phrases, '');
+  report(r.openings.some(o => o.startsWith('The rehearsal room smells of')), 'recent openings are caught', r.openings, '');
+  report(!r.phrases.some(p => /\[\[|wool theo|ten days the/i.test(p)), 'no tags and no phrases across sentence breaks', r.phrases, '');
+  const rules = M.narratorRules ? '' : fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8');
+  report(/Never reuse descriptive phrases, images, comparisons or sentence openings/.test(rules) && /Avoid stock openings like "The room smells of/.test(rules), 'narrator rules ask for fresh descriptions and no stock openings', '', '');
+}
+
 // The narrator is told about the tags.
 report(V.narratorRule().includes('[[V: id]]') && V.CAST.every(c => V.narratorRule().includes(c.id + ' = ')), 'narrator instructions list every id', '', '');
 

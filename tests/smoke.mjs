@@ -70,7 +70,24 @@ try {
       cancel() { window.__cancels++; this.speaking = false; },
       speak(u) { window.__utts.push(u); window.__spoken.push({ text: u.text, rate: u.rate, pitch: u.pitch, voice: u.voice && u.voice.voiceURI }); this.speaking = true; } };
     Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
-    window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; this.rate = 1; this.pitch = 1; this.voice = null; this.lang = ''; } };` });
+    window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; this.rate = 1; this.pitch = 1; this.voice = null; this.lang = ''; } };
+    // Stand-in for ElevenLabs: records each request and answers like the real API, without spending credits.
+    window.__el = { mode: 'ok', calls: [] }; window.__plays = [];
+    const realFetch = window.fetch.bind(window);
+    window.fetch = async (url, o = {}) => {
+      const u = String(url);
+      if (!u.startsWith('https://api.elevenlabs.io/')) return realFetch(url, o);
+      const h = o.headers || {};
+      window.__el.calls.push({ url: u, key: h['xi-api-key'], body: o.body ? JSON.parse(o.body) : null });
+      if (h['xi-api-key'] !== 'test-key') return new Response(JSON.stringify({ detail: { status: 'invalid_api_key', message: 'Invalid API key' } }), { status: 401 });
+      if (u.includes('/user/subscription')) return new Response(JSON.stringify({ tier: 'free', character_count: 1234, character_limit: 10000, next_character_count_reset_unix: 1800000000 }), { status: 200 });
+      if (window.__el.mode === 'quota') return new Response(JSON.stringify({ detail: { status: 'quota_exceeded', message: 'This request exceeds your quota of 10000. You have 3 credits remaining.' } }), { status: 401 });
+      const n = 800, b = new ArrayBuffer(44 + n), v = new DataView(b), w = (o, t) => [...t].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+      w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); new Uint8Array(b, 44).fill(128);
+      return new Response(b, { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
+    };
+    HTMLMediaElement.prototype.play = function () { window.__plays.push({ src: this.src, rate: this.playbackRate }); return Promise.resolve(); };
+    HTMLMediaElement.prototype.pause = function () {};` });
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -218,6 +235,41 @@ try {
   await sleep(200);
   check('reading uses the chosen voice', await evaluate(`return window.__spoken.length > 0 && window.__spoken.every(x => x.voice === 'test-b' && x.rate === 1.5)`));
   await evaluate(`document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
+
+  // ElevenLabs read-aloud
+  await evaluate(`document.querySelector('#nav [data-go=settings]').click()`);
+  await sleep(400);
+  await evaluate(`document.querySelector('[data-engine=eleven]').click()`);
+  await sleep(200);
+  check('ElevenLabs option with voice ID pre-filled', await evaluate(`return !document.querySelector('#eleven-fields').hidden && document.querySelector('#set-eleven-voice').value === 'T2sZgOl8ol4kf4u6yM2z' && document.querySelector('#voice-pick-field').hidden`));
+  await evaluate(`const k = document.querySelector('#set-eleven-key'); k.value = 'test-key'; k.dispatchEvent(new Event('input', { bubbles: true }));`);
+  await sleep(1400);
+  check('shows characters left on the plan', await evaluate(`return document.querySelector('#eleven-usage').textContent.includes('8,766 of 10,000 characters left')`));
+  await evaluate(`document.querySelector('#nav [data-go=play]').click()`);
+  await sleep(400);
+  await evaluate(`window.__el.calls = []; window.__plays = []; window.__spoken = []; document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
+  await sleep(500);
+  check('Listen uses ElevenLabs Flash v2.5 with the chosen voice', await evaluate(`const c = window.__el.calls.filter(x => x.url.includes('text-to-speech')); const text = document.querySelector('#feed .msg.narr .narr-text').innerText.trim();
+    return c.length === 1 && c[0].url.includes('/text-to-speech/T2sZgOl8ol4kf4u6yM2z') && c[0].body.model_id === 'eleven_flash_v2_5' && c[0].body.text.replace(/\\s+/g, ' ') === text.replace(/\\s+/g, ' ') && window.__plays.some(p => p.src.startsWith('blob:')) && window.__spoken.every(x => !x.text.trim())`));
+  await evaluate(`document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
+  await sleep(900);
+  await send('Page.reload');
+  await waitFor(`document.body.classList.contains('ready')`);
+  await evaluate(`document.querySelector('#nav [data-go=play]').click()`);
+  await sleep(400);
+  await evaluate(`window.__el.calls = []; window.__plays = []; document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
+  await sleep(500);
+  check('replaying a reply uses the saved audio (no new charge)', await evaluate(`return window.__el.calls.filter(x => x.url.includes('text-to-speech')).length === 0 && window.__plays.some(p => p.src.startsWith('blob:'))`));
+  await evaluate(`document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
+  await evaluate(`window.__el.mode = 'quota'; window.__spoken = []; [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-1).click();`, true);
+  await sleep(600);
+  check('out of credits falls back to the built-in voice with a note', await evaluate(`return window.__spoken.some(x => x.text.trim().length > 20) && [...document.querySelectorAll('.toast')].some(t => /ElevenLabs: out of credits. Using the built-in voice/.test(t.textContent))`));
+  await evaluate(`[...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-1).click(); SOLWYN.S.settings.apiKeys.elevenlabs = ''; window.__spoken = []; [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-1).click();`, true);
+  await sleep(400);
+  check('no key falls back to the built-in voice with a note', await evaluate(`return window.__spoken.some(x => x.text.trim().length > 20) && [...document.querySelectorAll('.toast')].some(t => /ElevenLabs: no API key yet/.test(t.textContent))`));
+  await evaluate(`[...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-1).click(); SOLWYN.S.settings.apiKeys.elevenlabs = 'test-key';`, true);
+  check('ElevenLabs key goes only to ElevenLabs and stays out of the saved voice settings', await evaluate(`return window.__el.calls.every(c => c.url.startsWith('https://api.elevenlabs.io/')) && !JSON.stringify(SOLWYN.S.settings.voice).includes('test-key') && SOLWYN.S.settings.apiKeys.elevenlabs === 'test-key'`));
+  await evaluate(`SOLWYN.S.settings.voice.engine = 'browser'`);
 
   // Lore update on a game in progress: new lore merges in, progress and the player's edits stay
   await evaluate(`

@@ -451,12 +451,15 @@
     if (e.role === 'marker') return `<div class="marker"><span>${esc(e.text)}</span>${e.sub ? `<b>${esc(e.sub)}</b>` : ''}</div>`;
     return '';
   }
-  /* ================= Read aloud (the browser's built-in Web Speech API) ================= */
+  /* ================= Read aloud (built-in Web Speech API, or ElevenLabs) ================= */
+  const ELEVEN_VOICE = 'T2sZgOl8ol4kf4u6yM2z';
+  const ELEVEN_MODEL = 'eleven_flash_v2_5';   // ElevenLabs' fastest model, half the price per character
   const Voice = (() => {
     const synth = () => window.speechSynthesis;
     const supported = () => !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
-    const opts = () => ({ uri: '', rate: 1, pitch: 1, ...(S.settings.voice || {}) });
+    const opts = () => ({ uri: '', rate: 1, pitch: 1, engine: 'browser', elevenVoice: ELEVEN_VOICE, ...(S.settings.voice || {}) });
     let current = null, token = 0;
+    let audio = null, audioUrl = '', speechUnlocked = false;
 
     function list() { try { return Array.from(synth().getVoices() || []); } catch { return []; } }
     function find(uri) { return uri ? list().find(v => v.voiceURI === uri) || null : null; }
@@ -479,9 +482,15 @@
       token++;
       if (current) mark(current.btn, false);
       current = null;
+      if (audio) { audio.onended = audio.onerror = null; try { audio.pause(); } catch {} }
       try { synth().cancel(); } catch {}
     }
+    // Built-in voices are used for previews from the voice list (uri given) and when ElevenLabs is off.
     function speak(text, btn, id, uri) {
+      if (uri === undefined && opts().engine === 'eleven') return speakEleven(text, btn, id);
+      return speakBuiltIn(text, btn, id, uri);
+    }
+    function speakBuiltIn(text, btn, id, uri) {
       if (!supported()) { toast('Read-aloud is not available in this browser.', 'error'); return; }
       const wasBusy = (() => { try { return synth().speaking || synth().pending; } catch { return false; } })();
       stop();
@@ -512,12 +521,132 @@
       if (b) { current.btn = b; mark(b, true); }
     }
     const isCurrent = id => !!(current && id && current.id === id);
-    return { supported, list, speak, stop, remark, isCurrent };
+
+    /* ----- ElevenLabs: called straight from the browser, key sent only to api.elevenlabs.io ----- */
+    const elevenKey = () => ((S.settings.apiKeys || {}).elevenlabs || '').trim();
+    // iPhone browsers only let audio play from a tap: start a silent clip on the tap itself,
+    // so the same player may play the real audio once it arrives.
+    function silentWav() {
+      const n = 400, b = new ArrayBuffer(44 + n), v = new DataView(b);
+      const w = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+      w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+      w(36, 'data'); v.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+      return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+    }
+    function unlockAudio() {
+      if (!audio) { audio = new Audio(); audio.preload = 'auto'; audio.setAttribute('playsinline', ''); }
+      try { audio.src = silentWav(); const p = audio.play(); if (p && p.catch) p.catch(() => {}); } catch {}
+    }
+    // Same for the built-in voice, in case ElevenLabs fails and we fall back after the tap.
+    function unlockSpeech() {
+      if (speechUnlocked || !supported()) return;
+      speechUnlocked = true;
+      try { const u = new window.SpeechSynthesisUtterance(' '); u.volume = 0; synth().speak(u); } catch {}
+    }
+    const hash = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
+    const cacheKey = (text, vid) => 'tts:' + hash(vid + '|' + ELEVEN_MODEL + '|' + text) + '.' + text.length.toString(36);
+    const mem = new Map();
+    async function cached(k) {
+      if (mem.has(k)) return mem.get(k);
+      try { const v = await Store.get(k); if (v instanceof ArrayBuffer && v.byteLength) { mem.set(k, v); return v; } } catch {}
+      return null;
+    }
+    async function keep(k, buf) {
+      mem.set(k, buf);
+      try {
+        const idx = ((await Store.get('ttsIndex')) || []).filter(x => x !== k);
+        idx.push(k);
+        const drop = idx.splice(0, Math.max(0, idx.length - 80));   // keep the 80 most recent clips
+        const out = { [k]: buf, ttsIndex: idx };
+        drop.forEach(x => { out[x] = null; mem.delete(x); });
+        await Store.setMany(out);
+      } catch {}
+    }
+    async function elevenProblem(res) {
+      let d = {};
+      try { const j = await res.json(); d = j.detail || j || {}; if (typeof d === 'string') d = { message: d }; } catch {}
+      const s = String(d.status || d.code || '').toLowerCase(), m = String(d.message || '').trim().replace(/\.$/, '');
+      if (/quota|credit/.test(s) || /quota|not enough credits|credits? (are|is)? ?(remaining|left)/i.test(m)) return 'out of credits';
+      if (/invalid_api_key|api_key/.test(s) || (res.status === 401 && !m)) return 'the API key was not accepted';
+      if (res.status === 404 || /voice_not_found/.test(s)) return 'voice ID not found';
+      if (res.status === 429) return 'too busy right now, try again in a moment';
+      return (m || 'error ' + res.status).slice(0, 160);
+    }
+    async function elevenAudio(text, vid, key) {
+      const k = cacheKey(text, vid);
+      const hit = await cached(k);
+      if (hit) return hit;
+      let res;
+      try {
+        res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(vid) + '?output_format=mp3_44100_64', {
+          method: 'POST',
+          headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+          body: JSON.stringify({ text, model_id: ELEVEN_MODEL }),
+        });
+      } catch { throw new Error('could not reach ElevenLabs'); }
+      if (!res.ok) throw new Error(await elevenProblem(res));
+      const buf = await res.arrayBuffer();
+      if (!buf.byteLength) throw new Error('no audio came back');
+      usageStamp = 0;
+      await keep(k, buf);
+      return buf;
+    }
+    function fallBack(reason, text, btn, id) {
+      if (supported()) { toast('ElevenLabs: ' + reason + '. Using the built-in voice.', '', 4200); speakBuiltIn(text, btn, id); }
+      else { toast('ElevenLabs: ' + reason + '.', 'error', 4200); stop(); }
+    }
+    async function speakEleven(text, btn, id, vidOverride) {
+      stop();
+      const key = elevenKey(), vid = (vidOverride || opts().elevenVoice || ELEVEN_VOICE).trim();
+      const clean = String(text).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+      if (!key) return fallBack('no API key yet (add it in Settings)', clean, btn, id);
+      if (!vid) return fallBack('no voice ID set', clean, btn, id);
+      unlockAudio(); unlockSpeech();
+      const my = token;
+      current = { btn, id, my };
+      mark(btn, true);
+      try {
+        const buf = await elevenAudio(clean, vid, key);
+        if (token !== my) return;
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        audioUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
+        const rate = Number(opts().rate) || 1;
+        audio.src = audioUrl;
+        audio.defaultPlaybackRate = rate; audio.playbackRate = rate;
+        audio.preservesPitch = audio.webkitPreservesPitch = true;
+        audio.onended = () => { if (token === my) { if (current) mark(current.btn, false); current = null; } };
+        audio.onerror = () => { if (token === my) fallBack('could not play the audio', clean, btn, id); };
+        const p = audio.play();
+        if (p && p.catch) p.catch(() => { if (token === my) fallBack('could not play the audio', clean, btn, id); });
+      } catch (err) {
+        if (token === my) fallBack(err.message || 'something went wrong', clean, btn, id);
+      }
+    }
+    // Characters left on the plan (free to ask; needs the key's "User" read permission).
+    let usageStamp = 0, usageFor = '', usageMsg = '';
+    async function usage(force) {
+      const key = elevenKey();
+      if (!key) return '';
+      if (!force && usageFor === key && Date.now() - usageStamp < 30000) return usageMsg;
+      usageFor = key; usageStamp = Date.now();
+      try {
+        const r = await fetch('https://api.elevenlabs.io/v1/user/subscription', { headers: { 'xi-api-key': key } });
+        if (!r.ok) { usageMsg = 'Characters left: unavailable (' + (await elevenProblem(r)) + ').'; return usageMsg; }
+        const d = await r.json(), left = Math.max(0, (d.character_limit || 0) - (d.character_count || 0));
+        const reset = d.next_character_count_reset_unix ? ' Resets ' + new Date(d.next_character_count_reset_unix * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '.' : '';
+        usageMsg = `${left.toLocaleString()} of ${(d.character_limit || 0).toLocaleString()} characters left on your ${d.tier ? d.tier + ' ' : ''}plan.${reset}`;
+      } catch { usageMsg = 'Characters left: could not reach ElevenLabs.'; }
+      return usageMsg;
+    }
+    return { supported, list, speak, speakEleven, stop, remark, isCurrent, usage };
   })();
 
   const lastTools = () => `<button class="btn ghost small" data-retry>↻ Retry</button><button class="btn ghost small" data-undo>⤺ Undo turn</button>`;
   const copyTool = () => `<button class="btn ghost small" data-copy aria-label="Copy this response"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg><span>Copy</span></button>`;
-  const speakTool = () => Voice.supported() ? `<button class="btn ghost small" data-speak aria-pressed="false" aria-label="Read this response aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a7.8 7.8 0 0 1 0 11"/></svg><span>Listen</span></button>` : '';
+  const speakTool = () => (Voice.supported() || window.Audio) ? `<button class="btn ghost small" data-speak aria-pressed="false" aria-label="Read this response aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a7.8 7.8 0 0 1 0 11"/></svg><span>Listen</span></button>` : '';
   const turnTools = isLast => `<div class="turn-tools">${isLast ? lastTools() : ''}${copyTool()}${speakTool()}</div>`;
 
   // Copy that works on phones: the Clipboard API first, then the older select-and-copy way.
@@ -1070,10 +1199,25 @@
   const PREVIEW_TEXT = 'By the will of the One Above, the city wakes above the clouds.';
   function renderVoices() {
     const ok = Voice.supported();
-    $('#voice-controls').hidden = !ok;
-    if (!ok) { $('#voice-note').textContent = 'Read-aloud is not available in this browser.'; return; }
-    const v = { uri: '', rate: 1, pitch: 1, ...(S.settings.voice || {}) };
+    const v = { uri: '', rate: 1, pitch: 1, engine: 'browser', elevenVoice: ELEVEN_VOICE, ...(S.settings.voice || {}) };
+    const eleven = v.engine === 'eleven';
+    $$('[data-engine]').forEach(b => b.classList.toggle('on', b.dataset.engine === v.engine));
+    $('#eleven-fields').hidden = !eleven;
+    if (eleven) {
+      const k = $('#set-eleven-key'), key = (S.settings.apiKeys || {}).elevenlabs || '';
+      if (k.value !== key && document.activeElement !== k) k.value = key;
+      const vi = $('#set-eleven-voice');
+      if (document.activeElement !== vi) vi.value = v.elevenVoice;
+      refreshUsage();
+    }
+    $('#voice-note').textContent = eleven
+      ? 'Tap Listen under any reply to hear it. Each reply\u2019s audio is saved after its first play, so replaying it costs nothing.'
+      : ok ? 'Tap Listen under any reply to hear it. Uses the voices built into your device, free and offline.' : 'Built-in voices are not available in this browser.';
+    $('#voice-controls').hidden = !ok && !eleven;
+    $('#voice-pick-field').hidden = eleven || !ok;
+    $('#pitch-field').hidden = eleven;
     $('#set-rate').value = v.rate; $('#set-rate-v').textContent = Number(v.rate).toFixed(2) + '×';
+    if (!ok) return;
     $('#set-pitch').value = v.pitch; $('#set-pitch-v').textContent = Number(v.pitch).toFixed(2);
     const lang = (navigator.language || 'en').slice(0, 2).toLowerCase();
     const voices = Voice.list().sort((a, b) => ((b.lang || '').toLowerCase().startsWith(lang) - (a.lang || '').toLowerCase().startsWith(lang)) || (a.lang || '').localeCompare(b.lang || '') || a.name.localeCompare(b.name));
@@ -1083,6 +1227,13 @@
     $('#voice-list').innerHTML = row('', 'Device default', 'Whatever your device picks') +
       (voices.length ? voices.map(x => row(x.voiceURI, x.name, (x.lang || '') + (x.localService === false ? ' · online' : '') + (x.default ? ' · default' : ''))).join('')
         : '<p class="note" style="padding:8px 12px;margin:0">No voices found yet. Your device may still be loading them.</p>');
+  }
+
+  async function refreshUsage(force) {
+    const el = $('#eleven-usage');
+    if (!(S.settings.apiKeys || {}).elevenlabs) { el.textContent = 'Add your key to see how many characters you have left.'; return; }
+    const msg = await Voice.usage(force);
+    if (msg) el.textContent = msg;
   }
 
   function renderProviderFields() {
@@ -1106,6 +1257,19 @@
       if (pv) { if (pv.classList.contains('speaking')) Voice.stop(); else Voice.speak(PREVIEW_TEXT, pv, '', pv.dataset.preview); return; }
       const pick = e.target.closest('[data-voice]');
       if (pick) { voice().uri = pick.dataset.voice; save('settings', 0); renderVoices(); }
+    });
+    $$('[data-engine]').forEach(b => b.addEventListener('click', () => { Voice.stop(); voice().engine = b.dataset.engine; save('settings', 0); renderVoices(); }));
+    let usageTimer = 0;
+    $('#set-eleven-key').addEventListener('input', e => {
+      s().apiKeys.elevenlabs = e.target.value.trim(); save('settings');
+      clearTimeout(usageTimer); usageTimer = setTimeout(() => refreshUsage(true), 700);
+    });
+    $('#eleven-eye').addEventListener('click', () => { const k = $('#set-eleven-key'); k.type = k.type === 'password' ? 'text' : 'password'; });
+    $('#set-eleven-voice').addEventListener('input', e => { voice().elevenVoice = e.target.value.trim() || ELEVEN_VOICE; save('settings'); });
+    $('#set-eleven-voice').addEventListener('blur', e => { if (!e.target.value.trim()) e.target.value = ELEVEN_VOICE; });
+    $('#eleven-preview').addEventListener('click', e => {
+      const b = e.currentTarget;
+      if (b.classList.contains('speaking')) Voice.stop(); else Voice.speakEleven(PREVIEW_TEXT, b, '', $('#set-eleven-voice').value.trim() || ELEVEN_VOICE);
     });
     $('#set-rate').addEventListener('input', e => { voice().rate = Number(e.target.value); $('#set-rate-v').textContent = voice().rate.toFixed(2) + '×'; save('settings'); });
     $('#set-pitch').addEventListener('input', e => { voice().pitch = Number(e.target.value); $('#set-pitch-v').textContent = voice().pitch.toFixed(2); save('settings'); });

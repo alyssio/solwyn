@@ -138,12 +138,25 @@
           <div class="card-flat" id="voice-card">
             <h3>Read aloud</h3>
             <p class="note" id="voice-note">Tap Listen under any reply to hear it. Uses the voices built into your device, free and offline.</p>
+            <div class="field"><span>Voices</span>
+              <div class="seg"><button data-engine="browser">Built-in voices</button><button data-engine="eleven">ElevenLabs</button></div>
+            </div>
+            <div id="eleven-fields" hidden>
+              <label class="field"><span>ElevenLabs API key</span>
+                <span class="with-btn"><input type="password" id="set-eleven-key" autocomplete="off" spellcheck="false"><button class="btn ghost small" id="eleven-eye" type="button">show</button></span>
+              </label>
+              <p class="note">Stored only in this browser. It is never put in backups and never sent anywhere except ElevenLabs.</p>
+              <label class="field"><span>Voice ID</span>
+                <span class="with-btn"><input type="text" id="set-eleven-voice" autocomplete="off" spellcheck="false"><button class="btn ghost small" type="button" id="eleven-preview" data-idle="Preview"><span>Preview</span></button></span>
+              </label>
+              <p class="note" id="eleven-usage"></p>
+            </div>
             <div id="voice-controls">
-              <div class="field"><span>Voice <b id="voice-current"></b></span>
+              <div class="field" id="voice-pick-field"><span>Voice <b id="voice-current"></b></span>
                 <div class="voice-list" id="voice-list" role="listbox" aria-label="Voices"></div>
               </div>
               <label class="field"><span>Speed <b id="set-rate-v"></b></span><input type="range" id="set-rate" min="0.5" max="2" step="0.05"></label>
-              <label class="field"><span>Pitch <b id="set-pitch-v"></b></span><input type="range" id="set-pitch" min="0.5" max="2" step="0.05"></label>
+              <label class="field" id="pitch-field"><span>Pitch <b id="set-pitch-v"></b></span><input type="range" id="set-pitch" min="0.5" max="2" step="0.05"></label>
             </div>
           </div>
 

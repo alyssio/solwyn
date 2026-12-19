@@ -57,7 +57,7 @@ window.SOLWYN_SAMPLE = {
         name: "The Sovereign",
         aliases: "Sovereign, Vera Halden",
         summary: "Solwyn's Throne for five centuries.",
-        details: "Her name is Vera Halden, though almost no one uses it. Calm, patient and composed, with a dry warmth she shows to people she trusts. She has ruled Solwyn for about five hundred years and does not age. She treats the word of the One Above as sacred and reports to it like a trusted first minister. She listens far more than she speaks, rarely raises her voice, and expects the Hands to settle their rivalries without dragging the city into them. She wants Solwyn to be worthy of the One Above's trust. She holds the Mandate of Solwyn and can wield Glacis at full strength, though she almost never does so in public."
+        details: "Woman (she/her). Her name is Vera Halden, though almost no one uses it. Calm, patient and composed, with a dry warmth she shows to people she trusts. She has ruled Solwyn for about five hundred years and does not age. She treats the word of the One Above as sacred and reports to it like a trusted first minister. She listens far more than she speaks, rarely raises her voice, and expects the Hands to settle their rivalries without dragging the city into them. She wants Solwyn to be worthy of the One Above's trust. She holds the Mandate of Solwyn and can wield Glacis at full strength, though she almost never does so in public."
       },
       {
         id: "e_h1",
@@ -65,7 +65,7 @@ window.SOLWYN_SAMPLE = {
         name: "Mikhail Brandt",
         aliases: "First Hand, Brandt",
         summary: "First Hand. Defense chief, national hero.",
-        details: "In his sixties, broad, steady and famous for his dry humor. He has held the First seat for nearly thirty years and has nothing left to prove. Commands the Guard, which protects the borders, the mountain road and the city. Wants to find a worthy successor before he steps down, though he has told no one. He carries a Sigil of Lithos and fights like a wall."
+        details: "Man (he/him). In his sixties, broad, steady and famous for his dry humor. He has held the First seat for nearly thirty years and has nothing left to prove. Commands the Guard, which protects the borders, the mountain road and the city. Wants to find a worthy successor before he steps down, though he has told no one. He carries a Sigil of Lithos and fights like a wall."
       },
       {
         id: "e_h2",
@@ -73,7 +73,7 @@ window.SOLWYN_SAMPLE = {
         name: "Nadia Orlova",
         aliases: "Second Hand, Orlova",
         summary: "Second Hand. Diplomacy.",
-        details: "Elegant, quick and charming in five languages, with a long memory for every slight. Represents Solwyn to the other lands and their envoys. Wants the First seat and believes she would do the job better than Brandt. Their rivalry is polite, very public and secretly fond. She carries a Sigil of Surge, which she rarely shows in public. Her work takes her abroad often."
+        details: "Woman (she/her). Elegant, quick and charming in five languages, with a long memory for every slight. Represents Solwyn to the other lands and their envoys. Wants the First seat and believes she would do the job better than Brandt. Their rivalry is polite, very public and secretly fond. She carries a Sigil of Surge, which she rarely shows in public. Her work takes her abroad often."
       },
       {
         id: "e_h3",
@@ -81,7 +81,7 @@ window.SOLWYN_SAMPLE = {
         name: "Viktor Dahl",
         aliases: "Third Hand, Dahl",
         summary: "Third Hand. Treasurer.",
-        details: "Precise and cool in meetings, quietly generous in private. Controls the national budget. This year he moved money from Works maintenance to the festival at the Council's request, trusting the Seventh Hand's reports that all was well. Wants Solwyn to be the wealthiest land under the One Above. He has no Sigil and relies on money, leverage and patience instead. He visits the River States often on trade business."
+        details: "Man (he/him). Precise and cool in meetings, quietly generous in private. Controls the national budget. This year he moved money from Works maintenance to the festival at the Council's request, trusting the Seventh Hand's reports that all was well. Wants Solwyn to be the wealthiest land under the One Above. He has no Sigil and relies on money, leverage and patience instead. He visits the River States often on trade business."
       },
       {
         id: "e_h4",
@@ -89,7 +89,7 @@ window.SOLWYN_SAMPLE = {
         name: "Clara Voss",
         aliases: "Fourth Hand, Voss",
         summary: "Fourth Hand. Public order, loved.",
-        details: "Warm, open and always out in the streets, riding the trams and remembering names. Runs the city police and festival crowd safety. Wants to be loved, which makes hard and unpopular decisions painful for her. Admires Brandt and is wary of Orlova. Her Sigil of Ignis is famous since the winter night she kept a stranded tram full of commuters warm until help came."
+        details: "Woman (she/her). Warm, open and always out in the streets, riding the trams and remembering names. Runs the city police and festival crowd safety. Wants to be loved, which makes hard and unpopular decisions painful for her. Admires Brandt and is wary of Orlova. Her Sigil of Ignis is famous since the winter night she kept a stranded tram full of commuters warm until help came."
       },
       {
         id: "e_h5",
@@ -97,7 +97,7 @@ window.SOLWYN_SAMPLE = {
         name: "Leon Marsh",
         aliases: "Fifth Hand, Marsh",
         summary: "Fifth Hand. Science, the observatory.",
-        details: "Brilliant, scattered and endlessly curious, usually with ink on his hands. Runs Ridge Observatory and the nation's research. Believes faith and science are partners and wants to measure the signs the One Above leaves in the sky, respectfully. This makes the Chapel nervous. Wants a discovery that changes how people understand the world. His Sigil of Glacis, Solwyn's own element, is part of why he is so drawn to the sky."
+        details: "Man (he/him). Brilliant, scattered and endlessly curious, usually with ink on his hands. Runs Ridge Observatory and the nation's research. Believes faith and science are partners and wants to measure the signs the One Above leaves in the sky, respectfully. This makes the Chapel nervous. Wants a discovery that changes how people understand the world. His Sigil of Glacis, Solwyn's own element, is part of why he is so drawn to the sky."
       },
       {
         id: "e_h6",
@@ -105,7 +105,7 @@ window.SOLWYN_SAMPLE = {
         name: "Ilse Novak",
         aliases: "Sixth Hand, Novak",
         summary: "Sixth Hand. Intelligence.",
-        details: "Quiet, watchful and very hard to surprise. Knows more about everyone at court than they would like. Distrusts the City Council's habit of telling the public only good news. Wants to know everything before it happens, and to keep the Sovereign's trust above all. Her Sigil of Zephyr lets the air carry her a whisper from across a room, or go completely still around her. Few people know she has one. She travels abroad often and never says where."
+        details: "Woman (she/her). Quiet, watchful and very hard to surprise. Knows more about everyone at court than they would like. Distrusts the City Council's habit of telling the public only good news. Wants to know everything before it happens, and to keep the Sovereign's trust above all. Her Sigil of Zephyr lets the air carry her a whisper from across a room, or go completely still around her. Few people know she has one. She travels abroad often and never says where."
       },
       {
         id: "e_h7",
@@ -113,7 +113,7 @@ window.SOLWYN_SAMPLE = {
         name: "Anton Weiss",
         aliases: "Seventh Hand, Weiss",
         summary: "Seventh Hand. The Works, power, cables.",
-        details: "Ambitious, proud and badly overworked. He climbed fast and is afraid of falling. He has been ignoring warnings from the Works crews and signing reports that say everything is fine, because a failure before the festival could cost him his seat. He is not malicious, only afraid of looking weak. Wants the Fifth seat. He carries a Sigil of Fulgur and once restarted a dead turbine with his bare hands."
+        details: "Man (he/him). Ambitious, proud and badly overworked. He climbed fast and is afraid of falling. He has been ignoring warnings from the Works crews and signing reports that say everything is fine, because a failure before the festival could cost him his seat. He is not malicious, only afraid of looking weak. Wants the Fifth seat. He carries a Sigil of Fulgur and once restarted a dead turbine with his bare hands."
       },
       {
         id: "e_h8",
@@ -121,7 +121,7 @@ window.SOLWYN_SAMPLE = {
         name: "Mara Ellis",
         aliases: "Eighth Hand, Ellis",
         summary: "Eighth Hand. Ceremony, archives.",
-        details: "Meticulous, anxious and quietly funny. Knows every tradition and rule of the court by heart. This year she runs the Festival of the Oath for the first time. Wants a flawless festival, and for the higher Hands to finally take her seriously. Her Sigil of Florens appeared when she was twelve. She uses it mostly to keep the Crown Spire's winter garden alive."
+        details: "Woman (she/her). Meticulous, anxious and quietly funny. Knows every tradition and rule of the court by heart. This year she runs the Festival of the Oath for the first time. Wants a flawless festival, and for the higher Hands to finally take her seriously. Her Sigil of Florens appeared when she was twelve. She uses it mostly to keep the Crown Spire's winter garden alive."
       },
       {
         id: "e_h9",
@@ -129,7 +129,7 @@ window.SOLWYN_SAMPLE = {
         name: "Theo Hale",
         aliases: "Ninth Hand, Theo",
         summary: "Ninth Hand. Newest, ex cable mechanic.",
-        details: "In his mid-twenties, down to earth and still uncomfortable in a suit. Raised to the Ninth seat a year ago after he led a rescue on the cable line. Some at court think he does not belong. He gets the jobs nobody wants and notices things others miss. Wants to prove he earned his seat. His Sigil of Lithos appeared in his hand during the cable line rescue, at the moment he refused to let a falling car go."
+        details: "Man (he/him). In his mid-twenties, down to earth and still uncomfortable in a suit. Raised to the Ninth seat a year ago after he led a rescue on the cable line. Some at court think he does not belong. He gets the jobs nobody wants and notices things others miss. Wants to prove he earned his seat. His Sigil of Lithos appeared in his hand during the cable line rescue, at the moment he refused to let a falling car go."
       },
       {
         id: "e_strand",
@@ -137,7 +137,7 @@ window.SOLWYN_SAMPLE = {
         name: "Helena Strand",
         aliases: "Strand, Council Chair",
         summary: "Chair of the City Council.",
-        details: "A polished, skilled politician. Wants this year's festival to be the biggest in decades, to bring in visitors and money and make the Council look good. Not corrupt, but she prefers good news to true news."
+        details: "Woman (she/her). A polished, skilled politician. Wants this year's festival to be the biggest in decades, to bring in visitors and money and make the Council look good. Not corrupt, but she prefers good news to true news."
       },
       {
         id: "e_calder",
@@ -145,7 +145,7 @@ window.SOLWYN_SAMPLE = {
         name: "Ruth Calder",
         aliases: "Calder",
         summary: "Foreman of the Works Guild.",
-        details: "Has worked in the Works for thirty years. Blunt, tired and stubborn. She knows the plant is overdue for repairs and has filed warning after warning that never seem to reach the top. Wants someone in power to listen before something breaks."
+        details: "Woman (she/her). Has worked in the Works for thirty years. Blunt, tired and stubborn. She knows the plant is overdue for repairs and has filed warning after warning that never seem to reach the top. Wants someone in power to listen before something breaks."
       },
       {
         id: "e_aldridge",
@@ -153,7 +153,7 @@ window.SOLWYN_SAMPLE = {
         name: "Simon Aldridge",
         aliases: "High Chaplain, Aldridge",
         summary: "High Chaplain of the Chapel.",
-        details: "Gentle, old-fashioned and sincere. Leads the festival rites. Worries the festival is turning into a trade fair and wants faith kept at its heart. Distrusts Leon Marsh's attempts to measure the signs, though he likes the man."
+        details: "Man (he/him). Gentle, old-fashioned and sincere. Leads the festival rites. Worries the festival is turning into a trade fair and wants faith kept at its heart. Distrusts Leon Marsh's attempts to measure the signs, though he likes the man."
       },
       {
         id: "e_park",
@@ -161,7 +161,7 @@ window.SOLWYN_SAMPLE = {
         name: "June Park",
         aliases: "June",
         summary: "Reporter on Solwyn Radio.",
-        details: "Young, friendly and very hard to brush off. Hosts a popular evening show. Hears the Works crews' complaints early and starts asking questions the Council would rather not answer."
+        details: "Woman (she/her). Young, friendly and very hard to brush off. Hosts a popular evening show. Hears the Works crews' complaints early and starts asking questions the Council would rather not answer."
       },
       {
         id: "e_t_coast",
@@ -169,7 +169,7 @@ window.SOLWYN_SAMPLE = {
         name: "Marisol Vega",
         aliases: "Throne of the Coastlands",
         summary: "Throne of the Coastlands.",
-        details: "Sunny, shrewd and fond of a good bargain. Friendly with Solwyn, mostly because of trade. She holds the Mandate of the Coastlands and wields Surge at full strength."
+        details: "Woman (she/her). Sunny, shrewd and fond of a good bargain. Friendly with Solwyn, mostly because of trade. She holds the Mandate of the Coastlands and wields Surge at full strength."
       },
       {
         id: "e_t_river",
@@ -177,7 +177,7 @@ window.SOLWYN_SAMPLE = {
         name: "Priya Raman",
         aliases: "Throne of the River States",
         summary: "Throne of the River States.",
-        details: "Practical and kind, a farmers' ruler who hates debt and distrusts big promises. She holds the Mandate of the River States and wields Florens at full strength."
+        details: "Woman (she/her). Practical and kind, a farmers' ruler who hates debt and distrusts big promises. She holds the Mandate of the River States and wields Florens at full strength."
       },
       {
         id: "e_t_south",
@@ -185,7 +185,7 @@ window.SOLWYN_SAMPLE = {
         name: "Karim Haddad",
         aliases: "Throne of the Southern Reach",
         summary: "Throne of the Southern Reach.",
-        details: "Proud and honorable, known as the finest duelist among the Thrones. Has a long, respectful history with Mikhail Brandt. He holds the Mandate of the Southern Reach and wields Ignis at full strength."
+        details: "Man (he/him). Proud and honorable, known as the finest duelist among the Thrones. Has a long, respectful history with Mikhail Brandt. He holds the Mandate of the Southern Reach and wields Ignis at full strength."
       },
       {
         id: "e_t_isles",
@@ -193,7 +193,7 @@ window.SOLWYN_SAMPLE = {
         name: "Mei Tanaka",
         aliases: "Throne of the Eastern Isles",
         summary: "Throne of the Eastern Isles.",
-        details: "A quiet scholar who rarely leaves her library. She has not appeared in public for several months; the Isles say she is deep in study. She holds the Mandate of the Eastern Isles and wields Zephyr at full strength."
+        details: "Woman (she/her). A quiet scholar who rarely leaves her library. She has not appeared in public for several months; the Isles say she is deep in study. She holds the Mandate of the Eastern Isles and wields Zephyr at full strength."
       },
       {
         id: "e_t_iron",
@@ -201,7 +201,7 @@ window.SOLWYN_SAMPLE = {
         name: "Greta Hoffmann",
         aliases: "Throne of the Ironlands",
         summary: "Throne of the Ironlands.",
-        details: "Hard, proud and suspicious of other lands, with the strongest army in the world. She holds the Mandate of the Ironlands and wields Lithos at full strength."
+        details: "Woman (she/her). Hard, proud and suspicious of other lands, with the strongest army in the world. She holds the Mandate of the Ironlands and wields Lithos at full strength."
       },
       {
         id: "e_t_storm",
@@ -209,7 +209,7 @@ window.SOLWYN_SAMPLE = {
         name: "Caleb Whitaker",
         aliases: "Throne of the High Plains",
         summary: "Throne of the High Plains.",
-        details: "Restless, unpredictable and impossible to read, the youngest of the Thrones. He holds the Mandate of the High Plains and wields Fulgur at full strength."
+        details: "Man (he/him). Restless, unpredictable and impossible to read, the youngest of the Thrones. He holds the Mandate of the High Plains and wields Fulgur at full strength."
       },
       {
         id: "e_crown",

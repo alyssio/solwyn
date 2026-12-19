@@ -422,6 +422,7 @@
     const waiting = !!c.awaiting, act = $('#btn-act');
     act.classList.toggle('beckon', waiting);
     act.title = waiting ? 'Someone is waiting for your answer' : '';
+    markFits();
     $('#ph-label').textContent = t ? t.label : c.finished ? 'Epilogue' : 'No chapters yet';
     $('#ph-title').textContent = t ? t.title : c.finished ? 'The story is complete' : 'Add one in Story';
     $('#faith-chip').innerHTML = faithBar(c.tracker.faith);
@@ -996,6 +997,30 @@
     $('#continue-label').textContent = canStop ? 'Stop' : 'Continue';
   }
 
+  // While someone waits for the god, the action chips that fit the moment glow too (at most two).
+  function markFits() {
+    const c = S.campaign, fits = c.awaiting ? (c.awaitFit || []).slice(0, 2) : [];
+    $$('#action-chips [data-mode]').forEach(b => b.classList.toggle('fit', fits.includes(b.dataset.mode)));
+    if (fits.length && $('#act-panel').classList.contains('open')) showFits();
+  }
+  // Scroll the chip row so the glowing chips are in view (the best fit if both can't be).
+  function showFits() {
+    const row = $('#action-chips'), lit = $$('.chip.fit', row);
+    if (!lit.length) return;
+    const r = row.getBoundingClientRect(), pad = 8;
+    const left = Math.min(...lit.map(b => b.getBoundingClientRect().left)) - r.left + row.scrollLeft;
+    let right = Math.max(...lit.map(b => b.getBoundingClientRect().right)) - r.left + row.scrollLeft;
+    if (right - left > r.width - pad * 2) right = lit[0].getBoundingClientRect().right - r.left + row.scrollLeft;
+    let to = row.scrollLeft;
+    if (left - pad < to) to = left - pad;
+    else if (right + pad > to + r.width) to = right + pad - r.width;
+    if (to !== row.scrollLeft) row.scrollTo({ left: Math.max(0, to), behavior: document.body.classList.contains('light-motion') ? 'auto' : 'smooth' });
+  }
+  function clearFits() {
+    S.campaign.awaitFit = [];
+    $$('#action-chips .chip.fit').forEach(b => b.classList.remove('fit'));
+  }
+
   // The god's actions live in a panel that slides up from the dock.
   function setActOpen(open) {
     const p = $('#act-panel'), b = $('#btn-act');
@@ -1003,6 +1028,7 @@
     p.classList.toggle('open', open);
     p.inert = !open;
     b.setAttribute('aria-expanded', String(open));
+    if (open) showFits();
     if (!open && document.activeElement && p.contains(document.activeElement)) document.activeElement.blur();
   }
 
@@ -1021,6 +1047,7 @@
 
     const thread = built.thread;
     if (pending.kind === 'action' && c.awaiting) { c.awaiting = false; $('#btn-act').classList.remove('beckon'); }
+    if (pending.kind === 'action' || pending.kind === 'continue') clearFits();
     c.log.push(pending);
     c.turn++;
     if (current === 'play') {

@@ -187,7 +187,22 @@ const glowCases = [
   ['a plea from an unnamed woman', 'A woman steps out of the crowd. [[V: female]]"Please, One Above. My son is still on the bridge."\n\n[[AWAIT: female]]', true],
 ];
 for (const [name, text, want] of glowCases) report(glow(text) === want, 'Act glow: ' + name, glow(text), want);
-report(/\[\[AWAIT: id\]\]\s+ONLY when/.test(M.narratorRules ? M.narratorRules({ world, settings: {} }) : fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8')), 'narrator rule asks for [[AWAIT: id]] only on direct address', '', '');
+// The chips that fit the moment ride on the same tag.
+const fitsOf = text => { const st = { world, campaign: { awaiting: false, awaitFit: ['speak'], tracker: { met: [], promises: [], deaths: [], changes: [] }, revealed: [], turn: 3 } }; M.applyTags(st, text, null); return st.campaign.awaitFit.join(); };
+const fitCases = [
+  ['prayer scene -> Answer a prayer', 'Ellis kneels alone in the empty hall.\n\n[[V: ellis]]"One Above, if you can hear me, tell me what to do."\n\n[[AWAIT: ellis | prayer]]', 'prayer'],
+  ['report scene -> Speak', 'The Sovereign sets down the ledger.\n\n[[V: sovereign]]"One Above. The eastern cable has failed and the station is full. I await your word."\n\n[[AWAIT: sovereign | speak]]', 'speak'],
+  ['plea for protection -> Bless, Answer a prayer', 'A woman steps out of the crowd. [[V: female]]"Please, One Above, keep my son safe on the bridge."\n\n[[AWAIT: female | Bless, Answer a prayer]]', 'bless,prayer'],
+  ['long names are understood', '[[V: brandt]]"One Above, the storm is coming. What are your orders?"\n\n[[AWAIT: brandt | Change the weather and free text]]', 'weather,free'],
+  ['never more than two chips', '[[V: brandt]]"One Above, what do you want done?"\n\n[[AWAIT: brandt | punish, speak, bless]]', 'punish,speak'],
+  ['no one addressing the One Above -> no chips', rehearsal, ''],
+  ['fits named for someone who never speaks -> no chips', '[[V: brandt]]"The patrols are set for the festival."\n\n[[AWAIT: orlova | speak]]', ''],
+  ['passing mention with a stray fits tag -> no chips', 'The city prays to the One Above before the festival.\n\n[[AWAIT: ellis | prayer]]', ''],
+];
+for (const [name, text, want] of fitCases) report(fitsOf(text) === want, 'Act chips: ' + name, fitsOf(text), want);
+report(glow('[[V: sovereign]]"One Above. I await your word."\n\n[[AWAIT: sovereign | speak]]') === true, 'Act glow still works with fits in the tag', '', '');
+
+report(/\[\[AWAIT: id \| fits\]\]\s+ONLY when/.test(M.narratorRules ? M.narratorRules({ world, settings: {} }) : fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8')), 'narrator rule asks for [[AWAIT: id]] only on direct address', '', '');
 report(/Never use em dashes/.test(fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8')), 'narrator rule forbids em dashes, including dialogue', '', '');
 
 // The narrator is told about the tags.

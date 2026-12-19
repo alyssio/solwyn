@@ -151,14 +151,34 @@ try {
   check('lore lookup pulled in Theo Hale', await evaluate(`return SOLWYN_DEBUG.lastPrompt.lore.some(e => e.name === 'Theo Hale')`));
   check('tracker updated (faith, met)', await evaluate(`const t = SOLWYN.S.campaign.tracker; return t.faith > 10 && t.met.length > 0`));
   check('prompt stays within size limit', await evaluate(`const p = SOLWYN_DEBUG.lastPrompt; return p.total <= p.budget`));
+  check('scene with no one addressing the god: no Act or chip glow', await evaluate(`const st = SOLWYN.S, keep = JSON.stringify(st.campaign); Memory.applyTags(st, 'Mara Ellis claps twice.\\n\\n[[V: ellis]]"The choir sings the blessing of the One Above, then the lanterns go up."\\n\\nA stagehand mutters a prayer. [[V: male]]"May the One Above keep this rope in one piece."', null); SOLWYN.go('settings'); SOLWYN.go('play'); const ok = !SOLWYN.S.campaign.awaiting && !document.querySelector('#btn-act').classList.contains('beckon') && !document.querySelector('#action-chips .chip.fit'); st.campaign = JSON.parse(keep); SOLWYN.go('settings'); SOLWYN.go('play'); return ok`));
   // Act glows when a character speaks to the One Above and waits for an answer
   await evaluate(`document.querySelector('#btn-act').click(); const t = document.querySelector('#god-input'); t.value = 'Does anyone in the city speak to the One Above tonight?'; document.querySelector('#btn-send').click();`);
   await waitFor(`SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').length === 3 && !document.querySelector('#screen-play.busy')`);
   check('Act glows when someone waits for the god', await evaluate(`return SOLWYN.S.campaign.awaiting === true && document.querySelector('#btn-act').classList.contains('beckon')`));
+  check('prayer scene: only Answer a prayer glows', await evaluate(`return [...document.querySelectorAll('#action-chips .chip.fit')].map(b => b.dataset.mode).join() === 'prayer'`));
+  {
+    // A report from the Sovereign that waits for a word, where the best fits sit off-screen in the chip row.
+    const r = await evaluate(`const c = SOLWYN.S.campaign; c.awaitFit = ['weather', 'punish']; SOLWYN.go('settings'); SOLWYN.go('play');
+      const row = document.querySelector('#action-chips'); row.scrollLeft = 0;
+      const w = row.querySelector('[data-mode=weather]'), off = w.getBoundingClientRect().right > row.getBoundingClientRect().right;
+      document.querySelector('#btn-act').click(); return off;`);
+    await sleep(800);
+    check('chip glow uses the soft gold', await evaluate(`const b = document.querySelector('[data-mode=weather]'); return b.classList.contains('fit') && getComputedStyle(b).borderColor.includes('243, 223, 162') && (document.body.classList.contains('light-motion') ? getComputedStyle(b).boxShadow.includes('243, 223, 162') : getComputedStyle(b).animationName === 'fitglow')`));
+    check('off-screen fitting chip scrolls into view when Act opens', r && await evaluate(`const row = document.querySelector('#action-chips'), rr = row.getBoundingClientRect(); return [...row.querySelectorAll('.fit')].every(b => { const q = b.getBoundingClientRect(); return q.left >= rr.left - 1 && q.right <= rr.right + 1; }) && row.scrollLeft > 0`));
+    check('at most two chips glow', await evaluate(`return document.querySelectorAll('#action-chips .chip.fit').length === 2`));
+    await evaluate(`document.querySelector('#btn-act').click()`);
+    await sleep(500);
+  }
   await evaluate(`document.querySelector('#btn-act').click(); const t = document.querySelector('#god-input'); t.value = 'A warm wind answers.'; document.querySelector('#btn-send').click();`);
-  check('glow clears as soon as the god acts', await evaluate(`return !document.querySelector('#btn-act').classList.contains('beckon')`));
+  check('glow clears as soon as the god acts', await evaluate(`return !document.querySelector('#btn-act').classList.contains('beckon') && !document.querySelector('#action-chips .chip.fit')`));
   await waitFor(`SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').length === 4 && !document.querySelector('#screen-play.busy')`);
   check('tags hidden from story text', await evaluate(`return !document.querySelector('#feed').textContent.includes('[[')`));
+  {
+    const n = await evaluate(`const c = SOLWYN.S.campaign; c.awaiting = true; c.awaitFit = ['speak']; SOLWYN.go('settings'); SOLWYN.go('play'); const lit = !!document.querySelector('#action-chips .chip.fit'); document.querySelector('#btn-continue').click(); return lit && !document.querySelector('#action-chips .chip.fit') ? c.log.filter(e => e.role === 'narrator').length : -1`);
+    check('chip glow clears as soon as Continue is tapped', n > 0);
+    await waitFor(`SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').length === ${n + 1} && !document.querySelector('#screen-play.busy')`);
+  }
 
   // Continue turns into Stop while the narrator writes
   await evaluate(`document.querySelector('#btn-continue').click()`);

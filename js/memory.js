@@ -74,6 +74,18 @@ window.Memory = (() => {
   const splitPair = arg => { const [a, ...b] = arg.split('|'); return [a.trim(), b.join('|').trim()]; };
   const norm = s => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
 
+  /** "prayer, bless" -> ['prayer', 'bless']: the god actions an [[AWAIT]] says fit, best first, at most two. */
+  const FIT_WORDS = { speak: 'speak', answer: 'prayer', prayer: 'prayer', bless: 'bless', blessing: 'bless', punish: 'punish', weather: 'weather', free: 'free' };
+  function actionFits(list) {
+    const out = [];
+    for (const part of String(list).toLowerCase().split(/[,/;+&]|\band\b/)) {
+      const word = (part.match(/[a-z]+/g) || []).find(w => FIT_WORDS[w]);
+      const k = word && FIT_WORDS[word];
+      if (k && !out.includes(k)) out.push(k);
+    }
+    return out.slice(0, 2);
+  }
+
   /** Apply a narrator reply's tags to the campaign. Returns a list of what changed. */
   function applyTags(state, text, thread) {
     const c = state.campaign, tr = c.tracker;
@@ -81,11 +93,16 @@ window.Memory = (() => {
     let beatDone = false;
     const where = thread ? thread.title : '';
     c.awaiting = false;   // set again below if someone is waiting for the god's answer
+    c.awaitFit = [];      // which god actions fit that moment (at most two)
     for (const { name, arg } of parseTags(text)) {
       switch (name) {
         case 'BEAT': beatDone = true; break;
         // Only when the named character really speaks in this reply (a bare [[AWAIT]] no longer counts).
-        case 'AWAIT': if (arg && (!window.Voices || window.Voices.awaitHolds(text, arg, state.world))) c.awaiting = true; break;
+        case 'AWAIT': {
+          const [id, fits = ''] = arg.split('|').map(x => x.trim());
+          if (id && (!window.Voices || window.Voices.awaitHolds(text, id, state.world))) { c.awaiting = true; c.awaitFit = actionFits(fits); }
+          break;
+        }
         case 'HINT': {
           const id = arg.split(/[\s|,]/)[0];
           const allowed = thread && (thread.obj.hints || []).some(h => h.id === id);
@@ -215,7 +232,7 @@ BOOKKEEPING TAGS (put them on their own lines at the very end; they are hidden f
 [[FAITH: +3 | reason]] or [[FAITH: -5 | reason]]  how the people's faith in the god shifts (-10..+10)
 [[MOOD: a few words]]  how the people feel about their god now
 [[WEATHER: words]]  if the weather changes
-[[AWAIT: id]]  ONLY when a character in this reply speaks directly TO the god (a prayer, a question, a report or a plea addressed to the One Above) and is now waiting for the god's answer. id = that character's speaker id (see SPEAKER TAGS). Never add it when characters only talk to each other, or when the god, prayers, blessings, offerings or the festival are just mentioned or performed in passing. When unsure, leave it out.${window.Voices ? '\n\n' + window.Voices.narratorRule() : ''}`;
+[[AWAIT: id | fits]]  ONLY when a character in this reply speaks directly TO the god (a prayer, a question, a report or a plea addressed to the One Above) and is now waiting for the god's answer. id = that character's speaker id (see SPEAKER TAGS). fits = the one or two god actions that best fit the moment, best first, from: speak, prayer, bless, punish, weather, free (prayer = answer a prayer; free = anything else). Examples: someone prays to the One Above -> [[AWAIT: ellis | prayer]]; the Sovereign reports and waits for a word -> [[AWAIT: sovereign | speak]]; someone asks for protection or good fortune -> [[AWAIT: female | bless, prayer]]. Never add it when characters only talk to each other, or when the god, prayers, blessings, offerings or the festival are just mentioned or performed in passing. When unsure, leave it out.${window.Voices ? '\n\n' + window.Voices.narratorRule() : ''}`;
   }
 
   function worldCore(world) {
@@ -340,7 +357,7 @@ ${bullet(world.never)}`;
       return t;
     };
 
-    const pendingMsg = godMessage(pending) + (window.Voices ? '\n\n(Reminder: put [[V: id]] right before the opening quote mark of every spoken line. No em dashes. Add [[AWAIT: id]] only if a character is directly addressing the One Above and waiting for an answer.)' : '');
+    const pendingMsg = godMessage(pending) + (window.Voices ? '\n\n(Reminder: put [[V: id]] right before the opening quote mark of every spoken line. No em dashes. Add [[AWAIT: id | fits]] only if a character is directly addressing the One Above and waiting for an answer.)' : '');
     used += pendingMsg.length;
     const rules = take('Narrator rules', narratorRules(state));
     const core = take('World bible', worldCore(state.world), budget * 0.35);

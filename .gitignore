@@ -3,3 +3,5 @@ node_modules/
 Thumbs.db
 tests/.profile/
 *.log
+tools/.venv/
+tools/.voice-cache/

@@ -1,0 +1,135 @@
+[
+ {
+  "role": "Narrator",
+  "voice_id": "T2sZgOl8ol4kf4u6yM2z",
+  "name": "David - Real and Laid Back",
+  "gender": "male",
+  "preview_url": "https://api.us.elevenlabs.io/v1/voices/T2sZgOl8ol4kf4u6yM2z/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJjdXN0b20iLCJ3b3Jrc3BhY2VfaWQiOiJhMjY2ZjQ0ZDg1MDU0NDhkOGZmNzdmMjc1Mzc5M2I3YiIsImZpbGVuYW1lIjoiVEFJeFM2Rlo2R2NEM2pjaDZXMDMubXAzIiwidGltZXN0YW1wIjoxNzk3NjYwMDAwMDAwMDAwfQ%3D%3D"
+ },
+ {
+  "role": "The Sovereign",
+  "voice_id": "4qGY1svUBZLI7l8Ei9WW",
+  "name": "Eliza - Best all-around: elegant, lovely",
+  "gender": "female",
+  "preview_url": "https://api.us.elevenlabs.io/v1/voices/4qGY1svUBZLI7l8Ei9WW/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJjdXN0b20iLCJ3b3Jrc3BhY2VfaWQiOiJlNjUxNTQ2MDVhZWU0OGM3YTQ0ZjhlOTQyMjVlOGJjMyIsImZpbGVuYW1lIjoiTWhFNFJnWjZ0aHRCZnBpSDBOQkkubXAzIiwidGltZXN0YW1wIjoxNzk3NjYwMDAwMDAwMDAwfQ%3D%3D"
+ },
+ {
+  "role": "Mikhail Brandt",
+  "voice_id": "V2bPluzT7MuirpucVAKH",
+  "name": "Bill Adams - Wise and Motivational American Storyteller",
+  "gender": "male",
+  "preview_url": "https://api.us.elevenlabs.io/v1/voices/V2bPluzT7MuirpucVAKH/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJjdXN0b20iLCJ3b3Jrc3BhY2VfaWQiOiI4NjNjNzhmNDhmZWQ0NmE1YWM3YjIxNGQzY2E5NTU0ZSIsImZpbGVuYW1lIjoiZ3haOGlCZWFUY1pKMDZqRjdJalkubXAzIiwidGltZXN0YW1wIjoxNzk3NjYwMDAwMDAwMDAwfQ%3D%3D"
+ },
+ {
+  "role": "Nadia Orlova",
+  "voice_id": "Te3lE8ImQx0Z8EfP7o5b",
+  "name": "Jane Reader - Confident & Rhythmic",
+  "gender": "female",
+  "preview_url": "https://api.us.elevenlabs.io/v1/voices/Te3lE8ImQx0Z8EfP7o5b/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJjdXN0b20iLCJ1c2VyX2lkIjoiOUdMa25ZV0JNbGhYVWlRdkVKOGw4VnhFY25GMyIsImZpbGVuYW1lIjoia3ViYkRDM21TSzhFd0luU2xBUGgubXAzIiwidGltZXN0YW1wIjoxNzk3NjYwMDAwMDAwMDAwfQ%3D%3D"
+ },
+ {
+  "role": "Viktor Dahl",
+  "voice_id": "e5WNhrdI30aXpS2RSGm1",
+  "name": "Ian Cartwell - Suspense, Mystery and Thriller",
+  "gender": "male",
+  "preview_url": "https://api.us.elevenlabs.io/v1/voices/e5WNhrdI30aXpS2RSGm1/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJjdXN0b20iLCJ1c2VyX2lkIjoiVDdiaHF4THlFTmdSYVNnZm5xaFBhNnZQU0lEMiIsImZpbGVuYW1lIjoiaXJaNlpUYkdWQTVXalZBd25aY0oubXAzIiwidGltZXN0YW1wIjoxNzk3NjYwMDAwMDAwMDAwfQ%3D%3D"
+ },
+ {
+  "role": "Clara Voss",
+  "voice_id": "qSeXEcewz7tA0Q0qk9fH",
+  "name": "Victoria - Warm & Relatable Narrator",
+  "gender": "female",
+  "preview_url": "https://storage.googleapis.com/eleven-public-prod/database/workspace/228d4047a7e64c3ca68131d246d93ef2/voices/qSeXEcewz7tA0Q0qk9fH/zDds5EkXR72GXolhj81V.mp3"
+ },
+ {
+  "role": "Leon Marsh",
+  "voice_id": "mkZwO4JCm0yEo6WmjZjA",
+  "name": "Robert Forrest",
+  "gender": "male",
+  "preview_url": "https://storage.googleapis.com/eleven-public-prod/4tluR19dnUdMdYjbaFwdRUK2wcI2/voices/mkZwO4JCm0yEo6WmjZjA/2f6985e6-87f1-4fb9-95d1-17ae421f83c6.mp3"
+ },
+ {
+  "role": "Ilse Novak",
+  "voice_id": "OtHu0lbpdNTqJVqaxDtR",
+  "name": "Maven – True Crime & Mystery Narrator",
+  "gender": "female",
+  "preview_url": "https://storage.googleapis.com/eleven-public-prod/database/workspace/7659fb4075e6431381f89aa34720bc32/voices/OtHu0lbpdNTqJVqaxDtR/mUdzm0cuHmReucocLJNn.mp3"
+ },
+ {
+  "role": "Anton Weiss",
+  "voice_id": "63HwSGwGI716FVqV1q2K",
+  "name": "Connery - Expressive, Tense & Scared",
+  "gender": "male",
+  "preview_url": "https://storage.googleapis.com/eleven-public-prod/database/workspace/514d94e9241c48e8b7905375729c436f/voices/63HwSGwGI716FVqV1q2K/2p3cGfLBtZxfhZVVE3CP.mp3"
+ },
+ {
+  "role": "Mara Ellis",
+  "voice_id": "QgAHZCKeKxsZTcp84rgh",
+  "name": "Hollie Sue - Expressive, Warm, & Witty",
+  "gender": "female",
+  "preview_url": "https://storage.googleapis.com/eleven-public-prod/database/workspace/d44f806798744fbfafc3d7b43c92001c/voices/QgAHZCKeKxsZTcp84rgh/e1804d8f-1e5d-46a7-80e2-0290ab708c42.mp3"
+ },
+ {
+  "role": "Theo Hale",
+  "voice_id": "TWUKKXAylkYxxlPe4gx0",
+  "name": "Armando - Forthright and Stentorian",
+  "gender": "male",
+  "preview_url": "https://storage.googleapis.com/eleven-public-prod/custom/voices/TWUKKXAylkYxxlPe4gx0/oAJIYIEejJ5U8hAfWADq.mp3"
+ },
+ {
+  "role": "Marisol Vega",
+  "voice_id": "T720RsqorTx4ZZWohrNN",
+  "name": "Katie — authentic and versatile",
+  "gender": "female",
+  "preview_url": "https://storage.googleapis.com/eleven-public-prod/database/user/kGFczYWlsmarsYkDdrIPgQBJOO52/voices/T720RsqorTx4ZZWohrNN/Kj6E6f8BVYYYBea7eqEp.mp3"
+ },
+ {
+  "role": "Priya Raman",
+  "voice_id": "ogwqBH5bbF03DSbNiRNN",
+  "name": "Savvy - Warm, Grounded & Natural",
+  "gender": "female",
+  "preview_url": "https://storage.googleapis.com/eleven-public-prod/database/workspace/84bfa28459634f8fb30ca6e5a8643fd4/voices/ogwqBH5bbF03DSbNiRNN/9fJJ2YJYzDxmHHO9qNKV.mp3"
+ },
+ {
+  "role": "Karim Haddad",
+  "voice_id": "kqVT88a5QfII1HNAEPTJ",
+  "name": "Declan Sage - Wise, Deliberate, Captivating",
+  "gender": "male",
+  "preview_url": "https://storage.googleapis.com/eleven-public-prod/database/workspace/5d6438deeb7d443ca0a6fc6309d5bb8a/voices/kqVT88a5QfII1HNAEPTJ/Hex3MZnpQ3dCbdgTkKyr.mp3"
+ },
+ {
+  "role": "Mei Tanaka",
+  "voice_id": "w2CTE3MYza6FgBnETYNT",
+  "name": "Kimberly - Warm, Calm, Natural, Narrator",
+  "gender": "female",
+  "preview_url": "https://api.us.elevenlabs.io/v1/voices/w2CTE3MYza6FgBnETYNT/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJjdXN0b20iLCJ3b3Jrc3BhY2VfaWQiOiI0NWRjNTY3ZDM5OWU0ZjQ3YjhhODZjNjhkZjU0NDE2OSIsImZpbGVuYW1lIjoianVvYTIwdURSS09CM0xiQ3BTWHcubXAzIiwidGltZXN0YW1wIjoxNzk3NjYwMDAwMDAwMDAwfQ%3D%3D"
+ },
+ {
+  "role": "Greta Hoffmann",
+  "voice_id": "wa4sQVgbDDzUDEzJwch3",
+  "name": "Eryn – Strong Female Military Commander",
+  "gender": "female",
+  "preview_url": "https://storage.googleapis.com/eleven-public-prod/database/user/DXCrxxc55DZsEPNKieedZbV9YeB3/voices/wa4sQVgbDDzUDEzJwch3/BT4tiJJOE5FH7FBVWolr.mp3"
+ },
+ {
+  "role": "Caleb Whitaker",
+  "voice_id": "VU16byTywsWv5JpI8rbc",
+  "name": "Ash - Calm & Magnetic Narrative",
+  "gender": "male",
+  "preview_url": "https://api.us.elevenlabs.io/v1/voices/VU16byTywsWv5JpI8rbc/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJjdXN0b20iLCJ1c2VyX2lkIjoidXNlcl84MDAxa2cycjhwczhmMWNhc3d2aGtycjU4bnlhIiwiZmlsZW5hbWUiOiJ4cDY2OXFjcTZXdTNNVG1KQU45Wi5tcDMiLCJ0aW1lc3RhbXAiOjE3OTc2NjAwMDAwMDAwMDB9"
+ },
+ {
+  "role": "Default man",
+  "voice_id": "iP95p4xoKVk53GoZ742B",
+  "name": "Chris - Charming, Down-to-Earth",
+  "gender": "male",
+  "preview_url": "https://storage.googleapis.com/eleven-public-prod/premade/voices/iP95p4xoKVk53GoZ742B/3f4bde72-cc48-40dd-829f-57fbf906f4d7.mp3"
+ },
+ {
+  "role": "Default woman",
+  "voice_id": "0IdiDzv8s1u4MJX5rxvj",
+  "name": "Dawn - Straightforward - Relatable",
+  "gender": "female",
+  "preview_url": "https://storage.googleapis.com/eleven-public-prod/database/user/K81A9V3HcKY2blD32BgNtmDi7kp1/voices/0IdiDzv8s1u4MJX5rxvj/52f6de63-5f28-48ad-b7b8-b5f4d8fcd219.mp3"
+ }
+]

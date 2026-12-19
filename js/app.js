@@ -1099,6 +1099,7 @@
     }
     abortCtl = null; updateContinue();
     setBusy(true);
+    full = Voices.cleanReply(full);   // the narrator's own planning or a first draft never gets saved
 
     // Memory updates
     const entry = { id: uid('n'), role: 'narrator', text: full, at: Date.now(), before };

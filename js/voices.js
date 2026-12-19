@@ -127,7 +127,7 @@ window.Voices = (() => {
   }
 
   function parse(raw) {
-    const text = fixQuotes(raw).replace(TAG_RE, (_, name, arg) => name.toUpperCase() === 'V' ? '\u0001' + String(arg || '').trim() + '\u0002' : '');
+    const text = fixQuotes(cleanReply(raw)).replace(TAG_RE, (_, name, arg) => name.toUpperCase() === 'V' ? '\u0001' + String(arg || '').trim() + '\u0002' : '');
     const paras = [];
     let carry = false;   // previous paragraph ended inside an open quote
     const lines = text.split(/\n+/).filter(l => l.replace(/\u0001[^\u0002]*\u0002/g, '').trim());
@@ -562,5 +562,53 @@ Who speaks ${ask}? Reply only with JSON like {"Q1":"orlova","Q2":"male"}, using 
     });
   }
 
-  return { CAST, ROLES, castFor, parse, resolve, checkMessages, applyCheck, parseAnswer, readingPlan, voiceRole, narratorRule, tagSpeaker, castRecord, pronounce, undash, awaitHolds, fixQuotes, quotesBalanced };
+  /* ---------- The narrator's own planning must never reach the story ---------- */
+  // A line is self-talk when, outside dialogue, tags and *italic thoughts*, it talks about the reply itself:
+  // first person ("Let me add...", "I should..."), tag names ("no AWAIT"), notes ("Faith: maybe..."), "Good." alone.
+  const META_START = /^(?:faith|mood|beat|hint|hints|tags?|speaker tags?|cast|await|weather|note|notes|draft|plan|check|checklist|reminder|wait|hmm+|okay|ok|good|great|fine|actually|done|revised?|revision|final(?: version| draft)?|rewrite|rewriting|scene|reply|response|word count|length)\s*(?:[:.,!?-]|$|\.\.\.)/i;
+  const META_FIRST_PERSON = /\b(?:let me|let's|i'll|i will|i need to|i should|i must|i think|i'm going to|i am going to|i can|i want to|i'd|we need to|we should|now i|now let)\b/i;
+  const META_TALK = /\b(?:the (?:user|player|god action|prompt|instructions|rules|reply|response|draft|narration|current beat)|this reply|my reply|my response|first draft|second draft|another draft|try again|start over|rewrite (?:it|this|the)|add (?:the |a |an )?(?:tag|await|faith|beat|hint)|no tag|present tense|em dash(?:es)?|speaker tag)\b/i;
+  const TAG_NAMES = /\b(?:AWAIT|FAITH|MOOD|BEAT|HINT|CAST|PROMISE|KEPT|BROKEN|DEATH|CHANGE|WEATHER)\b/;
+  function isSelfTalk(line) {
+    const out = String(line).replace(/\[\[[\s\S]*?\]\]/g, ' ').replace(/[“"][^“”"]*(?:[”"]|$)/g, ' ').replace(/\*[^*]*\*/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!out) return false;
+    return META_START.test(out) || META_FIRST_PERSON.test(out) || META_TALK.test(out) || TAG_NAMES.test(out);
+  }
+  const visibleLen = t => t.replace(/\[\[[\s\S]*?\]\]/g, '').replace(/\s+/g, ' ').trim().length;
+  const opening = t => t.replace(/\[\[[\s\S]*?\]\]/g, ' ').toLowerCase().replace(/[^a-z' ]+/g, ' ').split(/\s+/).filter(Boolean).slice(0, 7).join(' ');
+
+  /** Remove planning and self-talk, and keep only the final draft if the scene was written twice. */
+  function cleanReply(raw) {
+    let t = String(raw).replace(/<think>[\s\S]*?<\/think>\s*/gi, '');
+    const open = t.search(/<think>/i);
+    if (open !== -1) t = t.slice(0, open);   // still thinking: show nothing of it
+    t = t.replace(/<\/?think>/gi, '');
+    const lines = t.split('\n');
+    const meta = lines.map(isSelfTalk);
+    let keep = lines.map((l, i) => !meta[i]);
+    let from = 0;
+    const lastMeta = meta.lastIndexOf(true);
+    if (lastMeta !== -1) {
+      const before = lines.slice(0, lastMeta).filter((l, i) => !meta[i]).join('\n');
+      const after = lines.slice(lastMeta + 1).join('\n');
+      // Story on both sides of the planning: the part after it is the final draft.
+      if (visibleLen(after) >= 80 && visibleLen(before) >= 80) from = lastMeta + 1;
+    }
+    // The same scene started again without any notes in between: keep the last start.
+    const story = lines.map((l, i) => ({ l, i })).filter(x => x.i >= from && keep[x.i] && visibleLen(x.l) >= 30);
+    if (story.length > 1) {
+      const first = opening(story[0].l);
+      const again = story.slice(1).filter(x => first.split(' ').length >= 5 && opening(x.l) === first).pop();
+      if (again && visibleLen(lines.slice(again.i).join('\n')) >= 80) from = again.i;
+    }
+    let out = lines.filter((l, i) => i >= from && keep[i]).join('\n');
+    // Keep the cast record (voices need it) if only the dropped draft had one.
+    if (from > 0 && !/\[\[\s*CAST\s*:/i.test(out)) {
+      const rec = lines.slice(0, from).join('\n').match(/\[\[\s*CAST\s*:[\s\S]*?\]\]/i);
+      if (rec) out = rec[0] + '\n' + out;
+    }
+    return out.replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  return { CAST, ROLES, castFor, parse, resolve, checkMessages, applyCheck, parseAnswer, readingPlan, voiceRole, narratorRule, tagSpeaker, castRecord, pronounce, cleanReply, undash, awaitHolds, fixQuotes, quotesBalanced };
 })();

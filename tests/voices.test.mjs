@@ -241,6 +241,15 @@ report(/Never use em dashes/.test(fs.readFileSync(path.join(ROOT, 'js/memory.js'
   report(/exclamation mark for excitement, anger, shouting or surprise/.test(fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8')), 'narrator told to punctuate dialogue like real speech', '', '');
 }
 
+// The narrator's planning never reaches the story; a scene written twice keeps only the final draft.
+{
+  const leak = '[[CAST: ellis = Mara Ellis, woman]]\nThe Crown Hall is quiet this morning, the folding chairs still stacked along the wall. [[V: ellis]]"Again," Mara says.\n\n[[FAITH: +1 | calm]]\n\nWait, no AWAIT. Faith: maybe small shift... Let me add [[AWAIT: ellis | speak]]. Good.\n\nThe Crown Hall hums with work by midmorning, stagehands dragging cables across the floor. [[V: ellis]]"From the top," Mara says.\n\n[[FAITH: +1 | calm]]';
+  const story = 'Theo Hale climbs the last stair. *I should not be here,* he thinks.\n\n[[V: hale]]"Let me help with that," he says. "I\'ll carry the crate."\n\nBrandt laughs. [[V: brandt]]"Good. Wait for me at the gate."';
+  const shown = M.visibleText(leak), plan = V.readingPlan(V.resolve(leak, world, cast), world, cast).map(p => p.text).join(' ');
+  report(!/Let me|AWAIT|Faith:|Again/.test(shown) && shown.startsWith('The Crown Hall hums') && !/Let me|Again/.test(plan) && V.cleanReply(leak).startsWith('[[CAST:') && V.cleanReply(story) === story && V.cleanReply('<think>plan</think>\nSnow falls.') === 'Snow falls.',
+    'self-talk and the first draft removed (shown, read, saved); real story and dialogue untouched', shown, '');
+}
+
 // Fresh descriptions: repeated phrases and openings from recent replies are collected.
 {
   const a = 'The Crown Hall smells of coffee and wet wool. Mara Ellis paces between the folding chairs.\n\n[[V: ellis]]"Ten days," she says. "We have ten days."\n\nOutside, the city is breathing easily for the first time in a week.';

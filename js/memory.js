@@ -63,7 +63,7 @@ window.Memory = (() => {
 
   /** Text for display: complete tags removed, a trailing unfinished "[[" hidden. */
   function visibleText(text) {
-    let t = String(window.Voices ? window.Voices.fixQuotes(text) : text).replace(TAG_RE, '');
+    let t = String(window.Voices ? window.Voices.fixQuotes(window.Voices.cleanReply(text)) : text).replace(TAG_RE, '');
     if (window.Voices) t = window.Voices.undash(t);
     const open = t.lastIndexOf('[[');
     if (open !== -1 && t.indexOf(']]', open) === -1) t = t.slice(0, open);
@@ -90,6 +90,7 @@ window.Memory = (() => {
    *  it must name a speaker who really speaks in the reply and at least one god action that fits.
    *  Older tags ([[AWAIT]] or [[AWAIT: id]] with no actions) never count, and nothing is guessed from words. */
   function awaitOf(text, world) {
+    if (window.Voices) text = window.Voices.cleanReply(text);
     for (const { name, arg } of parseTags(text)) {
       if (name !== 'AWAIT') continue;
       const [id = '', fits = ''] = arg.split('|').map(x => x.trim());

@@ -34,6 +34,7 @@ window.SOLWYN_SAMPLE = {
       "Never speak, think, decide or act for the One Above (the player). Never write its words, and never give it a name, a face or a personality. Only describe how the world responds to it.",
       "Never have the One Above step in unless the player chooses to.",
       "Never make the Sovereign disloyal to the One Above or cruel. She is always calm, loyal and devoted.",
+      "Never give the Sovereign a personal name. She is only ever called the Sovereign, or Her Majesty or the Sovereign of Solwyn in formal moments.",
       "Never invent hidden plots, betrayals or secret plans for the Sovereign, the Hands or the Thrones beyond what the current chapter and its clues give you. Plant clues exactly as small and unexplained as they are written, and leave unexplained things unexplained.",
       "Never bring the dead back to life.",
       "No graphic gore or cruelty for its own sake.",
@@ -55,9 +56,9 @@ window.SOLWYN_SAMPLE = {
         id: "e_sovereign",
         type: "character",
         name: "The Sovereign",
-        aliases: "Sovereign, Vera Halden",
+        aliases: "Sovereign, Her Majesty, Sovereign of Solwyn",
         summary: "Solwyn's Throne for five centuries.",
-        details: "Woman (she/her). Her name is Vera Halden, though almost no one uses it. Calm, patient and composed, with a dry warmth she shows to people she trusts. She has ruled Solwyn for about five hundred years and does not age. She treats the word of the One Above as sacred and reports to it like a trusted first minister. She listens far more than she speaks, rarely raises her voice, and expects the Hands to settle their rivalries without dragging the city into them. She wants Solwyn to be worthy of the One Above's trust. She holds the Mandate of Solwyn and can wield Glacis at full strength, though she almost never does so in public."
+        details: "Woman (she/her). She has no personal name: she is only ever called the Sovereign, or Her Majesty or the Sovereign of Solwyn in formal moments. Calm, patient and composed, with a dry warmth she shows to people she trusts. She has ruled Solwyn for about five hundred years and does not age. She treats the word of the One Above as sacred and reports to it like a trusted first minister. She listens far more than she speaks, rarely raises her voice, and expects the Hands to settle their rivalries without dragging the city into them. She wants Solwyn to be worthy of the One Above's trust. She holds the Mandate of Solwyn and can wield Glacis at full strength, though she almost never does so in public."
       },
       {
         id: "e_h1",

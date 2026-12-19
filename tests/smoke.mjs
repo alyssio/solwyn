@@ -166,6 +166,44 @@ try {
   await sleep(300);
   check('fallback copy works when the clipboard API is blocked', await evaluate(`return [...document.querySelectorAll('#feed .msg.narr [data-copy]')].pop().textContent.includes('Copied')`));
 
+  // Lore update on a game in progress: new lore merges in, progress and the player's edits stay
+  await evaluate(`
+    const base = await Store.get('loreBase');
+    const old = JSON.parse(JSON.stringify({ world: base.world, story: base.story }));
+    const oldBeats = ['old one', 'old two', 'old three', 'old four', 'old five', 'old six'];
+    old.world.tone = 'OLD TONE';
+    Object.assign(old.story.acts[0].chapters.find(c => c.id === 'c2'), { goal: 'OLD GOAL', beats: oldBeats });
+    const w = await Store.get('world'), st = await Store.get('story'), camp = await Store.get('campaign');
+    w.tone = 'OLD TONE';
+    Object.assign(st.acts[0].chapters.find(c => c.id === 'c2'), { goal: 'OLD GOAL', beats: oldBeats.slice() });
+    st.acts[0].chapters.find(c => c.id === 'c3').title = 'My Own Title';
+    camp.pos.beat = 2;
+    await Store.setMany({ world: w, story: st, campaign: camp, loreBase: { version: 'old', world: old.world, story: old.story } });`);
+  const prog = await evaluate(`const c = await Store.get('campaign'); return JSON.stringify([c.pos, c.summaries, c.log.length, c.tracker, c.revealed, c.done, c.turn])`);
+  await send('Page.reload');
+  await waitFor(`document.body.classList.contains('ready')`);
+  check('lore update merges the new lore', await evaluate(`const S = SOLWYN.S, n = SOLWYN_SAMPLE, c2 = x => x.acts[0].chapters.find(c => c.id === 'c2');
+    return S.world.tone === n.world.tone && c2(S.story).goal === c2(n.story).goal && JSON.stringify(c2(S.story).beats) === JSON.stringify(c2(n.story).beats)`));
+  check('lore update keeps the player\'s own edits', await evaluate(`const S = SOLWYN.S;
+    return S.world.city === 'Lantern Bay' && S.world.rules.some(r => r.includes('moon')) && S.world.entries.some(e => e.name === 'Sora Vale') && S.story.acts[0].chapters.find(c => c.id === 'c3').title === 'My Own Title'`));
+  check('lore update keeps all story progress', await evaluate(`const c = SOLWYN.S.campaign; return JSON.stringify([c.pos, c.summaries, c.log.length, c.tracker, c.revealed, c.done, c.turn]) === ${JSON.stringify(prog)} && c.pos.chapterId === 'c2' && c.pos.beat === 2`));
+  check('"Lore updated" notice shown', await evaluate(`return document.querySelector('#toasts').textContent.includes('Lore updated')`));
+  check('game backed up before merging', await evaluate(`const b = await Store.get('loreBackups'); const l = await Store.get('loreBase'); return b && b[0].world.tone === 'OLD TONE' && b[0].campaign.log.length > 0 && l.version === LoreSync.versionOf(SOLWYN_SAMPLE)`));
+
+  // A game saved before lore sync existed (no record of its lore version) also updates
+  await evaluate(`
+    const w = await Store.get('world');
+    w.never = w.never.filter(x => !x.startsWith('Never give the Sovereign a personal name'))
+      .map(x => x.startsWith('Never make the Sovereign disloyal') ? 'Never make the Sovereign disloyal to the One Above, cruel or secretly scheming.' : x);
+    w.entries.find(e => e.id === 'e_sovereign').aliases = 'Sovereign, Vera Halden';
+    await Store.setMany({ world: w, loreBase: null });`);
+  await send('Page.reload');
+  await waitFor(`document.body.classList.contains('ready')`);
+  check('older saved game also gets lore updates', await evaluate(`const w = SOLWYN.S.world;
+    return w.never.some(x => x.startsWith('Never give the Sovereign a personal name')) && !w.never.some(x => x.includes('secretly scheming'))
+      && w.entries.find(e => e.id === 'e_sovereign').aliases === SOLWYN_SAMPLE.world.entries.find(e => e.id === 'e_sovereign').aliases
+      && w.city === 'Lantern Bay' && w.rules.some(r => r.includes('moon'))`));
+
   // 7. Chronicle sheet
   check('chronicle sheet opens', await evaluate(`document.querySelector('#btn-chronicle').click(); await new Promise(r => setTimeout(r, 300)); return document.querySelector('#chronicle').classList.contains('open') && document.querySelector('#chron-body').textContent.length > 20`));
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

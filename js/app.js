@@ -63,12 +63,13 @@
     $$('[data-short-title]').forEach(el => el.textContent = CFG.shortTitle);
     $$('[data-tagline]').forEach(el => el.textContent = CFG.tagline);
 
-    const [settings, world, story, campaign] = await Promise.all(['settings', 'world', 'story', 'campaign'].map(k => Store.get(k).catch(() => undefined)));
+    const [settings, world, story, campaign, loreBase] = await Promise.all(['settings', 'world', 'story', 'campaign', 'loreBase'].map(k => Store.get(k).catch(() => undefined)));
     S.settings = { ...CFG.defaults, apiKeys: {}, models: {}, ...(settings || {}) };
     S.world = world || clone(window.SOLWYN_SAMPLE.world);
     S.story = story || clone(window.SOLWYN_SAMPLE.story);
     S.campaign = campaign || M.newCampaign(S.story);
     if (!world || !story || !campaign) await Store.setMany({ settings: S.settings, world: S.world, story: S.story, campaign: S.campaign });
+    const loreUpdated = await syncLore(world, story, campaign, loreBase);
 
     applyMotion();
     bindGlobal();
@@ -80,6 +81,33 @@
     const start = (location.hash || '').slice(1);
     go(['home', 'play', 'world', 'story', 'settings'].includes(start) ? start : 'home', true);
     document.body.classList.add('ready');
+    if (loreUpdated) toast('Lore updated', 'success');
+  }
+
+  /* When the built-in lore (js/sample.js) has changed since this game last synced,
+     merge it into the game: progress and the player's own edits are kept. */
+  async function syncLore(world, story, campaign, loreBase) {
+    const sample = window.SOLWYN_SAMPLE, version = window.LoreSync.versionOf(sample);
+    if (loreBase && loreBase.version === version) return false;
+    const newBase = { version, world: sample.world, story: sample.story };
+    if (!world && !story) { await Store.set('loreBase', newBase).catch(() => {}); return false; }
+    try {
+      // Keep a copy of the game as it was, in case anything goes wrong.
+      const backups = (await Store.get('loreBackups').catch(() => null)) || [];
+      backups.unshift({ at: Date.now(), from: (loreBase && loreBase.version) || null, world: S.world, story: S.story, campaign: S.campaign });
+      await Store.set('loreBackups', backups.slice(0, 3));
+      const r = window.LoreSync.merge({ world: S.world, story: S.story, campaign: S.campaign }, sample,
+        loreBase && loreBase.world ? loreBase : null, window.SOLWYN_LORE_HISTORY);
+      if (r.changed) {
+        S.world = r.world; S.story = r.story; S.campaign = r.campaign;
+        await Store.setMany({ world: S.world, story: S.story, campaign: S.campaign, loreBase: newBase });
+      } else await Store.set('loreBase', newBase);
+      return r.changed;
+    } catch (err) {
+      console.warn('Lore update skipped:', err);
+      S.world = world || S.world; S.story = story || S.story; S.campaign = campaign || S.campaign;
+      return false;
+    }
   }
 
   function applyMotion() {

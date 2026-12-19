@@ -178,6 +178,38 @@ window.SOLWYN_SAMPLE = {
         details: "Woman (she/her). Sunny, shrewd and fond of a good bargain. Friendly with Solwyn, mostly because of trade. She holds the Mandate of the Coastlands and wields Surge at full strength."
       },
       {
+        id: "e_wren",
+        type: "character",
+        name: "Wren",
+        aliases: "the traveler",
+        summary: "Outsider traveler caught up in Vela; main viewpoint of the Coastlands arc.",
+        details: "(they/them). A traveler from far away, new to the Coastlands and to its customs. Curious, quick on their feet and slow to trust. Carries no Sigil and no title; gets by on wits, nerve and kindness to strangers."
+      },
+      {
+        id: "e_vela",
+        type: "place",
+        name: "Vela",
+        aliases: "the port capital, Vela harbor",
+        summary: "Sunny port capital of the Coastlands; seat of Marisol Vega.",
+        details: "White stone terraces stepping down to a vast harbor of piers, cranes and market boats. Run day to day by the Harbor Council under its Throne. Its greatest yearly ceremony is the Turning of the Tide, when the Throne appears before the people at the harbor and calms the sea for the year ahead. Lately the tides have been rising strangely and flooding the lower streets."
+      },
+      {
+        id: "e_sera",
+        type: "character",
+        name: "Sera Marin",
+        aliases: "Sera, the stranger",
+        summary: "Calm stranger in Vela who knows its oldest customs.",
+        details: "Woman (she/her). Unhurried, courteous and endlessly patient. Keeps the old records at the Tidehouse, the house that has arranged Vela's farewells for centuries. Knows the city's rites, history and every story behind them, and explains them at great length if allowed."
+      },
+      {
+        id: "e_undal",
+        type: "place",
+        name: "Undal",
+        aliases: "the Drowned One, the thing under the harbor",
+        summary: "Ancient sea power from Vela's oldest stories, said to be sealed under the harbor.",
+        details: "A harbor legend: long ago something vast rose from the deep and fought the Coastlands for the shore, and was sealed beneath the seabed where Vela's harbor now stands. Most people think it is only a story told to children."
+      },
+      {
         id: "e_t_river",
         type: "character",
         name: "Priya Raman",
@@ -337,7 +369,7 @@ window.SOLWYN_SAMPLE = {
               {
                 id: "m1",
                 text: "At the end of her report, the Sovereign quietly asks whether the One Above is well.",
-                finale: "THE MANDATES SECRET (author only, never sent to the AI). The Sovereign has discovered that something is coming for the One Above that could weaken or harm it; what it is stays open and can grow over many arcs. Out of pure loyalty she is quietly gathering the other Thrones' Mandates, and with them every land's element, so the One Above's power is kept safe in one place, the Hearth Vault, deep inside the Works, where it cannot be used against the One Above. When the story begins, only ONE Mandate is in the Hearth Vault: the Eastern Isles' (Zephyr), won by Ilse Novak before Arc 1. The others are added one at a time, each only when that Hand's arc is complete, and each new Mandate adds more heat and strain on the Works. She works through some of the Nine Hands, each in their own way: Ilse Novak took the Eastern Isles' Mandate before Arc 1 began, in a real confrontation with their Throne, Mei Tanaka: a hard fight at night in Mei's own library, Zephyr against Zephyr, that Ilse won by being cleverer, with the air stilled and the lights out so Mei never saw her face; Nadia Orlova will win the Coastlands' through a deal that goes bad at the handover and ends in a showdown with Marisol Vega; Mikhail Brandt the Southern Reach's in an honorable duel; Viktor Dahl the River States' through pressure and then a trap that turns into a fight he must win with no Sigil; Clara Voss the Mandate of the Ironlands by force. No Mandate is ever taken by stealth or quiet theft: every one ends with the Hand facing the Throne in a real fight. The High Plains is not yet assigned. Anton Weiss guards the Hearth Vault without knowing what it holds. Leon Marsh, Mara Ellis and Theo Hale know nothing. Each Hand knows only their own piece; Ilse knows the most. Viktor and Clara have a hidden ruthless edge that only shows on their missions. The other lands will eventually see this as Solwyn invading and stealing their power. The Sovereign stays calm, loyal and devoted, and never admits any of it until the story reaches that point. This hint: she asks because she knows something is coming."
+                finale: "THE MANDATES SECRET (author only, never sent to the AI). The Sovereign has discovered that something is coming for the One Above that could weaken or harm it; what it is stays open and can grow over many arcs. Out of pure loyalty she is quietly gathering the other Thrones' Mandates, and with them every land's element, so the One Above's power is kept safe in one place, the Hearth Vault, deep inside the Works, where it cannot be used against the One Above. When the story begins, only ONE Mandate is in the Hearth Vault: the Eastern Isles' (Zephyr), won by Ilse Novak before Arc 1. The others are added one at a time, each only when that Hand's arc is complete, and each new Mandate adds more heat and strain on the Works. She works through some of the Nine Hands, each in their own way: Ilse Novak took the Eastern Isles' Mandate before Arc 1 began, in a real confrontation with their Throne, Mei Tanaka: a hard fight at night in Mei's own library, Zephyr against Zephyr, that Ilse won by being cleverer, with the air stilled and the lights out so Mei never saw her face; Nadia Orlova will receive the Coastlands' from Marisol Vega through a deal, the one Mandate handed over willingly: Marisol stages her own death at the Turning of the Tide, and the fighting comes through Theo Hale, who fights the traveler Wren and wakes Undal under Vela's harbor; Mikhail Brandt the Southern Reach's in an honorable duel; Viktor Dahl the River States' through pressure and then a trap that turns into a fight he must win with no Sigil; Clara Voss the Mandate of the Ironlands by force. No Mandate is ever taken by stealth or quiet theft: every one ends in a real fight, with the Hand facing the Throne, except the Coastlands', where Marisol gives hers by deal and the fight is Theo's. The High Plains is not yet assigned. Anton Weiss guards the Hearth Vault without knowing what it holds. Leon Marsh and Mara Ellis know nothing. Theo Hale knows his own piece: he is sent to Vela to help take the Coastlands' Mandate for the Sovereign, and hides it behind his friendliness. Each Hand knows only their own piece; Ilse knows the most. Viktor and Clara have a hidden ruthless edge that only shows on their missions. The other lands will eventually see this as Solwyn invading and stealing their power. The Sovereign stays calm, loyal and devoted, and never admits any of it until the story reaches that point. This hint: she asks because she knows something is coming."
               }
             ]
           },
@@ -527,33 +559,116 @@ window.SOLWYN_SAMPLE = {
       },
       {
         id: "a4",
-        title: "Arc 4: The Coastlands (loose ideas)",
-        summary: "Nadia Orlova's trade mission to the Coastlands, a complete story of its own: a sunny port nation, its shrewd Throne, and a deal that is bigger than it looks.",
+        title: "Arc 4: The Coastlands",
+        summary: "A complete story of its own, seen mostly through Wren, an outsider traveler caught up in Vela, the Coastlands' sunny port capital, on the night of its greatest ceremony. A city in shock, a hunted stranger, new friends who may not be what they seem, and an old harbor legend. Nadia Orlova is in Vela on Solwyn's business and keeps to her own affairs, apart from Wren's story, until the very end.",
         chapters: [
           {
             id: "c11",
-            title: "A Trade Mission",
-            goal: "Loose idea: Nadia Orlova arrives in the Coastlands and wins over its Throne, Marisol Vega. Show the land, its people and its Surge element as a full story of its own.",
+            title: "The Turning of the Tide",
+            goal: "Nadia Orlova is in Vela on a trade mission. The harbor is flooding from strange high tides, and tonight is the Turning of the Tide, when Marisol Vega, Throne of the Coastlands, appears before the people and calms the sea. Show the city mostly through Wren, an outsider traveler new to Vela. At the ceremony the Throne falls before the whole city and does not rise, and Wren is wrongly blamed. Play the death as real: everyone in Vela believes it.",
             beats: [
-              "Nadia is welcomed in the port capital with sun, noise and suspicion.",
-              "A local crisis threatens the talks, and Nadia solves it in her own way."
+              "Nadia Orlova arrives in Vela and is welcomed with sun, noise and suspicion, then goes about her own business.",
+              "The harbor floods from strange high tides as Vela prepares for the Turning of the Tide tonight. Wren, an outsider traveler, is in the crowd.",
+              "At the height of the ceremony, Marisol Vega collapses before the whole city and does not rise. Vela is told its Throne is dead.",
+              "Wren was standing too close and is seized as a suspect, breaks free and flees into the flooded lower streets."
             ],
-            hints: []
+            hints: [
+              {
+                id: "m17",
+                text: "Just before she falls, Marisol Vega looks calm, almost relieved, as if she knew what was coming.",
+                finale: "She staged her own death. She is alive, and she means to see whether Vela can stand without its Throne before she makes a deal with Solwyn."
+              }
+            ]
+          },
+          {
+            id: "c22",
+            title: "A Friend in Need",
+            goal: "Wren is hunted through a grieving Vela. Theo Hale, the Ninth Hand of Solwyn, who is in the city for reasons he keeps vague, finds Wren, hides them and offers to help clear their name. He is warm, generous and good company. Through him Wren meets Sera Marin, a calm stranger who knows Vela's oldest customs. Never explain why Theo is really in Vela.",
+            beats: [
+              "Wren hides in the flooded lower streets while the guard searches the city and Vela mourns its Throne.",
+              "Theo Hale finds Wren, gets them off the streets and offers to help clear their name, asking only a small favor in return.",
+              "The favor: Vela must hold a proper farewell rite for its Throne, and Theo introduces Wren to the one person who can guide it, Sera Marin of the Tidehouse."
+            ],
+            hints: [
+              {
+                id: "m18",
+                text: "Theo pays for everything and asks for nothing, except, now and then, where the Throne's body is being kept.",
+                finale: "Theo knows why he is in Vela: on the Sovereign's orders he is there to help take the Coastlands' Mandate while the Throne is gone, and he is using Wren to find where it is kept. He hides it behind his friendliness, and part of him likes Wren for real."
+              }
+            ]
+          },
+          {
+            id: "c23",
+            title: "The Farewell Rite",
+            goal: "Sera Marin guides Wren around Vela to gather what the Throne's farewell rite needs. Each errand shows a part of the city, its history and the long rule of Marisol Vega. Sera is calm, precise and full of old stories. Theo checks in, cheerful as ever. Orlova is glimpsed now and then on her own business with the Harbor Council. The waters keep rising.",
+            beats: [
+              "Sera explains the old rite and leads Wren through the city's markets, salt pans and old shrines to gather what it needs.",
+              "Along the way Sera tells stories of the Throne's long rule, while Wren sees how Vela copes without her.",
+              "The rite is ready, and Theo asks Wren to come with him to the Tidehall, where the Throne lies in state."
+            ],
+            hints: [
+              {
+                id: "m19",
+                text: "Sera speaks of the Throne's oldest decisions as if she had been in the room.",
+                finale: "Sera Marin is Marisol Vega in disguise, alive. She is walking her own city to see it clearly before she lets go."
+              },
+              {
+                id: "m20",
+                text: "Sera never seems to carry money; someone else always ends up paying.",
+                finale: "A Throne has never had to pay for anything in her own city, and she has not yet learned how to be ordinary."
+              }
+            ]
+          },
+          {
+            id: "c24",
+            title: "The Tidehall",
+            goal: "At the Tidehall, Theo Hale drops the friendly act. He reveals that he came to Vela on orders from home to help take the Coastlands' Mandate for Solwyn, and that he used Wren to get here; he will not say why Solwyn wants it. He fights Wren with Lithos, stone against the traveler: quick, hard and close. The Mandate is not with the body, and Theo realizes he has been outplayed.",
+            beats: [
+              "Wren and Theo reach the Tidehall, where the Throne lies in state.",
+              "Theo drops the act and tells Wren why he is really in Vela, and that he used them to get here.",
+              "Theo fights Wren with Lithos: quick, hard and close. Wren holds out on wits and nerve.",
+              "The Mandate is not there. Theo leaves, rattled, already turning to a far more dangerous idea."
+            ],
+            hints: [
+              {
+                id: "m21",
+                text: "Theo leaves the Tidehall staring at the harbor, not the city.",
+                finale: "He means to wake Undal and force the Throne to show herself, if she is alive."
+              }
+            ]
+          },
+          {
+            id: "c25",
+            title: "Undal Rises",
+            goal: "To force the Throne to show herself, Theo Hale breaks the old seal under the harbor and wakes Undal, the ancient sea power from Vela's oldest stories. The flooding was it stirring. The whole city fights it together: the Harbor Council, ships' crews, the guard, ordinary people and Wren, each in their own way. Marisol Vega does not appear. The battle can be the arc's big confrontation, but keep it clear and focused on people.",
+            beats: [
+              "Theo breaks the seal under the harbor, and Undal rises from the black water.",
+              "Vela fights Undal together, each in their own way, and Wren fights with them. The Throne does not come.",
+              "Vela drives Undal back under the sea and seals it again on its own, without its Throne."
+            ],
+            hints: [
+              {
+                id: "m22",
+                text: "During the battle, Sera Marin is nowhere to be found.",
+                finale: "She watched from the shore, letting Vela prove it could stand without her, ready to step in only if it fell."
+              }
+            ]
           },
           {
             id: "c12",
             title: "The Price of a Deal",
-            goal: "Loose idea: Nadia and Marisol Vega close a private deal. On the surface it is about trade. When the time comes to hand over what was really agreed, Marisol balks, and the deal ends in a real showdown between the two, Surge against Surge, tense and fast. Marisol is far stronger, so Nadia has to win by being clever. Treat the private part as something neither of them will explain.",
+            goal: "Sera Marin reveals to Wren that she is Marisol Vega, alive: her death was staged, and Vela has just proven it can stand without her. She keeps a deal made long before with Nadia Orlova and hands her the Mandate of the Coastlands, calmly and formally, as a fair bargain, not a theft. Orlova's own business in Vela ends here. Neither of them explains why Solwyn wants it.",
             beats: [
-              "The two meet alone, and the deal is signed.",
-              "At the handover Marisol resists, and the deal turns into a fight.",
-              "Nadia leaves for home with a small, heavy case she never lets out of her sight."
+              "Sera brings Wren to a quiet place, where Nadia Orlova is waiting.",
+              "Sera reveals she is Marisol Vega, alive, and why she let Vela believe she was dead.",
+              "Marisol hands the Mandate of the Coastlands to Orlova under their deal, calm and formal.",
+              "Orlova leaves for home with a small, heavy case she never lets out of her sight, and Wren is left to decide what to make of it all."
             ],
             hints: [
               {
                 id: "m12",
-                text: "After the deal is signed, Marisol Vega looks tired for the first time anyone can remember.",
-                finale: "She agreed to trade the Coastlands' Mandate (Surge) for Solwyn's protection and money, then fought to keep it at the handover and lost to Nadia. The first Mandate the player sees taken, though from outside it only looks like diplomacy. It becomes the second Mandate in the Hearth Vault, and the Works runs hotter."
+                text: "After the deal, Marisol Vega looks tired for the first time anyone can remember.",
+                finale: "She traded the Coastlands' Mandate (Surge) to Solwyn by her own choice, for Solwyn's protection and money and because Vela no longer needs to lean on her. The one Mandate handed over willingly: the fight in this arc comes through Theo Hale (Wren at the Tidehall, then Undal), not at the handover. The first Mandate the player sees taken, though from outside it only looks like diplomacy. It becomes the second Mandate in the Hearth Vault, and the Works runs hotter."
               }
             ]
           }

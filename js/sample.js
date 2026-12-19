@@ -337,7 +337,7 @@ window.SOLWYN_SAMPLE = {
               {
                 id: "m1",
                 text: "At the end of her report, the Sovereign quietly asks whether the One Above is well.",
-                finale: "THE MANDATES SECRET (author only, never sent to the AI). The Sovereign has discovered that something is coming for the One Above that could weaken or harm it; what it is stays open and can grow over many arcs. Out of pure loyalty she is quietly gathering the other Thrones' Mandates, and with them every land's element, so the One Above's power is kept safe in one place, the Hearth Vault, deep inside the Works, where it cannot be used against the One Above. She works through some of the Nine Hands, each in their own way: Ilse Novak took the Eastern Isles' Mandate before Arc 1 began, in a real confrontation with their Throne, Mei Tanaka: a hard fight at night in Mei's own library, Zephyr against Zephyr, that Ilse won by being cleverer, with the air stilled and the lights out so Mei never saw her face; Nadia Orlova will win the Coastlands' through a deal that goes bad at the handover and ends in a showdown with Marisol Vega; Mikhail Brandt the Southern Reach's in an honorable duel; Viktor Dahl the River States' through pressure and then a trap that turns into a fight he must win with no Sigil; Clara Voss the Mandate of the Ironlands by force. No Mandate is ever taken by stealth or quiet theft: every one ends with the Hand facing the Throne in a real fight. The High Plains is not yet assigned. Anton Weiss guards the Hearth Vault without knowing what it holds. Leon Marsh, Mara Ellis and Theo Hale know nothing. Each Hand knows only their own piece; Ilse knows the most. Viktor and Clara have a hidden ruthless edge that only shows on their missions. The other lands will eventually see this as Solwyn invading and stealing their power. The Sovereign stays calm, loyal and devoted, and never admits any of it until the story reaches that point. This hint: she asks because she knows something is coming."
+                finale: "THE MANDATES SECRET (author only, never sent to the AI). The Sovereign has discovered that something is coming for the One Above that could weaken or harm it; what it is stays open and can grow over many arcs. Out of pure loyalty she is quietly gathering the other Thrones' Mandates, and with them every land's element, so the One Above's power is kept safe in one place, the Hearth Vault, deep inside the Works, where it cannot be used against the One Above. When the story begins, only ONE Mandate is in the Hearth Vault: the Eastern Isles' (Zephyr), won by Ilse Novak before Arc 1. The others are added one at a time, each only when that Hand's arc is complete, and each new Mandate adds more heat and strain on the Works. She works through some of the Nine Hands, each in their own way: Ilse Novak took the Eastern Isles' Mandate before Arc 1 began, in a real confrontation with their Throne, Mei Tanaka: a hard fight at night in Mei's own library, Zephyr against Zephyr, that Ilse won by being cleverer, with the air stilled and the lights out so Mei never saw her face; Nadia Orlova will win the Coastlands' through a deal that goes bad at the handover and ends in a showdown with Marisol Vega; Mikhail Brandt the Southern Reach's in an honorable duel; Viktor Dahl the River States' through pressure and then a trap that turns into a fight he must win with no Sigil; Clara Voss the Mandate of the Ironlands by force. No Mandate is ever taken by stealth or quiet theft: every one ends with the Hand facing the Throne in a real fight. The High Plains is not yet assigned. Anton Weiss guards the Hearth Vault without knowing what it holds. Leon Marsh, Mara Ellis and Theo Hale know nothing. Each Hand knows only their own piece; Ilse knows the most. Viktor and Clara have a hidden ruthless edge that only shows on their missions. The other lands will eventually see this as Solwyn invading and stealing their power. The Sovereign stays calm, loyal and devoted, and never admits any of it until the story reaches that point. This hint: she asks because she knows something is coming."
               }
             ]
           },
@@ -360,7 +360,7 @@ window.SOLWYN_SAMPLE = {
               {
                 id: "m2",
                 text: "Every land sends envoys for the festival except the Eastern Isles, which send nothing at all, not even a letter.",
-                finale: "The Eastern Isles' Mandate (Zephyr) was already taken by Ilse Novak before the story began, in a real fight with their Throne, Mei Tanaka, that Ilse won. Mei Tanaka is weakened, still recovering, and hiding it."
+                finale: "The Eastern Isles' Mandate (Zephyr) was already taken by Ilse Novak before the story began, in a real fight with their Throne, Mei Tanaka, that Ilse won. Mei Tanaka is weakened, still recovering, and hiding it. It is the only Mandate in the Hearth Vault when the story begins."
               }
             ]
           },
@@ -388,7 +388,7 @@ window.SOLWYN_SAMPLE = {
               {
                 id: "m3",
                 text: "Ruth Calder mentions that the deepest level of the Works has been running warm for months, warmer than the load can explain.",
-                finale: "The gathered Mandates give off heat inside the Hearth Vault. Part of the plant's strain comes from them, not only from the festival."
+                finale: "The one Mandate in the Hearth Vault so far, the Eastern Isles' (Zephyr), gives off heat. Part of the plant's strain comes from it, not only from the festival. Each Mandate added in later arcs makes the deepest level run hotter."
               }
             ]
           },
@@ -470,7 +470,7 @@ window.SOLWYN_SAMPLE = {
               {
                 id: "m9",
                 text: "Ilse Novak's report on the Eastern Isles is the only report the Sovereign reads alone.",
-                finale: "Ilse is the Hand who knows the most. Her report confirms the Isles' Mandate is safe in the Hearth Vault."
+                finale: "Ilse is the Hand who knows the most. Her report confirms the Isles' Mandate is safe in the Hearth Vault, still the only one there."
               }
             ]
           },
@@ -553,7 +553,7 @@ window.SOLWYN_SAMPLE = {
               {
                 id: "m12",
                 text: "After the deal is signed, Marisol Vega looks tired for the first time anyone can remember.",
-                finale: "She agreed to trade the Coastlands' Mandate (Surge) for Solwyn's protection and money, then fought to keep it at the handover and lost to Nadia. The first Mandate the player sees taken, though from outside it only looks like diplomacy."
+                finale: "She agreed to trade the Coastlands' Mandate (Surge) for Solwyn's protection and money, then fought to keep it at the handover and lost to Nadia. The first Mandate the player sees taken, though from outside it only looks like diplomacy. It becomes the second Mandate in the Hearth Vault, and the Works runs hotter."
               }
             ]
           }
@@ -586,7 +586,7 @@ window.SOLWYN_SAMPLE = {
               {
                 id: "m13",
                 text: "Karim Haddad tells Brandt that he understands why he came, and asks him to keep it safe.",
-                finale: "The Throne suspects the same threat and yields honorably. The first time a Throne seems to know more than the player."
+                finale: "The Throne suspects the same threat and yields honorably. The first time a Throne seems to know more than the player. The Southern Reach's Mandate (Ignis) becomes the third in the Hearth Vault, and the strain on the Works grows again."
               }
             ]
           }
@@ -620,7 +620,7 @@ window.SOLWYN_SAMPLE = {
               {
                 id: "m14",
                 text: "Crops across the River States fail for the first time in living memory.",
-                finale: "The Florens Mandate is gone from its land. The first visible damage the gathering causes."
+                finale: "The Florens Mandate is gone from its land. The first visible damage the gathering causes. It becomes the fourth Mandate in the Hearth Vault, and the Works strains harder."
               }
             ]
           }
@@ -653,7 +653,7 @@ window.SOLWYN_SAMPLE = {
               {
                 id: "m15",
                 text: "the Ironlands accuses Solwyn of an attack, and the other lands begin to listen.",
-                finale: "The beginning of the other lands seeing the gathering as an invasion."
+                finale: "The beginning of the other lands seeing the gathering as an invasion. The Ironlands' Mandate (Lithos) becomes the fifth in the Hearth Vault, and the Works is close to its limit."
               }
             ]
           }

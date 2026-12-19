@@ -368,7 +368,7 @@ ${bullet(world.never)}`;
     const pendingMsg = godMessage(pending) + (window.Voices ? '\n\n(Reminder: put [[V: id]] right before the opening quote mark of every spoken line. No em dashes. Add [[AWAIT: id | fits]] only if a character speaks directly TO the One Above and then waits for an answer from the god; never for rehearsals, ceremonies, or talk about the god.)' : '');
     used += pendingMsg.length;
     const rules = take('Narrator rules', narratorRules(state));
-    const core = take('World bible', worldCore(state.world), budget * 0.35);
+    const core = take('World bible', worldCore(state.world), budget * 0.45);
     const where = take('Current chapter', threadSection(state, thread), budget * 0.15);
     const chron = take('Chronicle tracker', trackerSection(state, 25), budget * 0.15);
     const soFar = take('This chapter so far', c.soFar ? '# THIS PART SO FAR (summary)\n' + c.soFar : '', budget * 0.1);

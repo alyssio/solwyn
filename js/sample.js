@@ -20,6 +20,11 @@ window.SOLWYN_SAMPLE = {
       "Solwyn is modern: phones, radio, television, trams, cable cars and electric light. Heat and power come from the Works deep in the mountain. Apart from the Thrones and the rare Sigil holders, people have no magic.",
       "A Throne can wield their land's element at full strength. The Sovereign is Solwyn's Throne and holds the Mandate of Solwyn, though everyone simply calls her the Sovereign.",
       "A rare few ordinary people receive a Sigil: a small gem-like object that lets them wield one element. It appears on its own as a sign of the One Above's favor, usually at a moment of strong resolve, ambition or desperation, and it can carry any land's element, not only the holder's own. Having one is a big deal. Sigil holders are far weaker than a Throne.",
+      "Who wields what. The Sovereign wields Glacis at full strength through the Mandate of Solwyn. The other Thrones each wield their land's element at full strength through their Mandate: Marisol Vega (Coastlands, Surge), Priya Raman (River States, Florens), Karim Haddad (Southern Reach, Ignis), Mei Tanaka (Eastern Isles, Zephyr), Greta Hoffmann (Ironlands, Lithos) and Caleb Whitaker (High Plains, Fulgur). The Nine Hands' Sigils: Mikhail Brandt, Lithos; Nadia Orlova, Surge (she rarely shows it); Viktor Dahl, none; Clara Voss, Ignis; Leon Marsh, Glacis; Ilse Novak, Zephyr (few people know); Anton Weiss, Fulgur; Mara Ellis, Florens; Theo Hale, Lithos.",
+      "A Mandate can never be stolen quietly or taken by stealth. It can only be given up by its Throne or won from them in a real fight.",
+      "Elements combine when they meet, and a pairing always works the same way: Ignis and Glacis melt into thick steam and weaken each other; Surge and Glacis freeze whatever is soaked, locking it in place; Surge and Fulgur send lightning through the water and everything wet; Ignis and Fulgur burst in an explosion; Ignis and Florens make growth catch fire and spread; Surge and Florens make growth surge with roots and vines; Glacis and Fulgur shatter ice into a burst of shards; Zephyr catches Ignis, Glacis, Surge or Fulgur and spreads it wider but thinner; Lithos takes on any other element it meets (burning stone, frozen stone, charged stone) and turns it into a shield or a weapon. A new pairing may show up in the story; once shown, it always works the same way.",
+      "Everyday use: Thrones and Sigil holders mostly use their elements in small, everyday ways, like warming a cold room, calling a breeze, keeping a garden alive or steadying a cable car. There are no fights at all in Arc 1. Outside the rare big confrontations, a fight happens only when the story truly calls for it, and it stays quick and punchy.",
+      "When a Sigil holder confronts a Throne, it is a big moment: tense and fast, with both sides using their elements in ways that fit their personality. A Throne at full strength is far more dangerous than any Sigil holder, so the challenger wins only by being clever (timing, ground, preparation, element pairings, the Throne's own habits), never by simply being stronger.",
       "The sea of clouds always lies below the city. The only ways down are the cable line and the mountain road.",
       "Same-sex relationships are completely normal in Solwyn, and nobody treats them as unusual. Every so often, show gay relationships between characters (never involving the One Above): couples, crushes, flirting, tension or long-time partners, including among the Hands where it fits their personality. Keep it natural and occasional, woven into the story, not in every scene and never forced."
     ],
@@ -332,7 +337,7 @@ window.SOLWYN_SAMPLE = {
               {
                 id: "m1",
                 text: "At the end of her report, the Sovereign quietly asks whether the One Above is well.",
-                finale: "THE MANDATES SECRET (author only, never sent to the AI). The Sovereign has discovered that something is coming for the One Above that could weaken or harm it; what it is stays open and can grow over many arcs. Out of pure loyalty she is quietly gathering the other Thrones' Mandates, and with them every land's element, so the One Above's power is kept safe in one place, the Hearth Vault, deep inside the Works, where it cannot be used against the One Above. She works through some of the Nine Hands, each in their own way: Ilse Novak took the Eastern Isles' Mandate by stealth before Arc 1 began; Nadia Orlova will win the Coastlands' by a deal; Mikhail Brandt the Southern Reach's in an honorable duel; Viktor Dahl the River States' through pressure and then a trap; Clara Voss the Mandate of the Ironlands by force. The High Plains is not yet assigned. Anton Weiss guards the Hearth Vault without knowing what it holds. Leon Marsh, Mara Ellis and Theo Hale know nothing. Each Hand knows only their own piece; Ilse knows the most. Viktor and Clara have a hidden ruthless edge that only shows on their missions. The other lands will eventually see this as Solwyn invading and stealing their power. The Sovereign stays calm, loyal and devoted, and never admits any of it until the story reaches that point. This hint: she asks because she knows something is coming."
+                finale: "THE MANDATES SECRET (author only, never sent to the AI). The Sovereign has discovered that something is coming for the One Above that could weaken or harm it; what it is stays open and can grow over many arcs. Out of pure loyalty she is quietly gathering the other Thrones' Mandates, and with them every land's element, so the One Above's power is kept safe in one place, the Hearth Vault, deep inside the Works, where it cannot be used against the One Above. She works through some of the Nine Hands, each in their own way: Ilse Novak took the Eastern Isles' Mandate before Arc 1 began, in a real confrontation with their Throne, Mei Tanaka: a hard fight at night in Mei's own library, Zephyr against Zephyr, that Ilse won by being cleverer, with the air stilled and the lights out so Mei never saw her face; Nadia Orlova will win the Coastlands' through a deal that goes bad at the handover and ends in a showdown with Marisol Vega; Mikhail Brandt the Southern Reach's in an honorable duel; Viktor Dahl the River States' through pressure and then a trap that turns into a fight he must win with no Sigil; Clara Voss the Mandate of the Ironlands by force. No Mandate is ever taken by stealth or quiet theft: every one ends with the Hand facing the Throne in a real fight. The High Plains is not yet assigned. Anton Weiss guards the Hearth Vault without knowing what it holds. Leon Marsh, Mara Ellis and Theo Hale know nothing. Each Hand knows only their own piece; Ilse knows the most. Viktor and Clara have a hidden ruthless edge that only shows on their missions. The other lands will eventually see this as Solwyn invading and stealing their power. The Sovereign stays calm, loyal and devoted, and never admits any of it until the story reaches that point. This hint: she asks because she knows something is coming."
               }
             ]
           },
@@ -355,7 +360,7 @@ window.SOLWYN_SAMPLE = {
               {
                 id: "m2",
                 text: "Every land sends envoys for the festival except the Eastern Isles, which send nothing at all, not even a letter.",
-                finale: "The Eastern Isles' Mandate (Zephyr) was already taken by Ilse Novak, quietly, before the story began. Their Throne, Mei Tanaka, is weakened and hiding it."
+                finale: "The Eastern Isles' Mandate (Zephyr) was already taken by Ilse Novak before the story began, in a real fight with their Throne, Mei Tanaka, that Ilse won. Mei Tanaka is weakened, still recovering, and hiding it."
               }
             ]
           },
@@ -538,16 +543,17 @@ window.SOLWYN_SAMPLE = {
           {
             id: "c12",
             title: "The Price of a Deal",
-            goal: "Loose idea: Nadia and Marisol Vega close a private deal. On the surface it is about trade. Treat the private part as something neither of them will explain.",
+            goal: "Loose idea: Nadia and Marisol Vega close a private deal. On the surface it is about trade. When the time comes to hand over what was really agreed, Marisol balks, and the deal ends in a real showdown between the two, Surge against Surge, tense and fast. Marisol is far stronger, so Nadia has to win by being clever. Treat the private part as something neither of them will explain.",
             beats: [
               "The two meet alone, and the deal is signed.",
+              "At the handover Marisol resists, and the deal turns into a fight.",
               "Nadia leaves for home with a small, heavy case she never lets out of her sight."
             ],
             hints: [
               {
                 id: "m12",
                 text: "After the deal is signed, Marisol Vega looks tired for the first time anyone can remember.",
-                finale: "She traded the Coastlands' Mandate (Surge) for Solwyn's protection and money. The first Mandate the player sees taken, though it only looks like diplomacy."
+                finale: "She agreed to trade the Coastlands' Mandate (Surge) for Solwyn's protection and money, then fought to keep it at the handover and lost to Nadia. The first Mandate the player sees taken, though from outside it only looks like diplomacy."
               }
             ]
           }
@@ -571,7 +577,7 @@ window.SOLWYN_SAMPLE = {
           {
             id: "c14",
             title: "The Duel at Noon",
-            goal: "Loose idea: a real, honorable duel between Brandt and Karim Haddad, Lithos against Ignis, with respect on both sides. The loser gives up what the winner asked for: the Southern Reach's Mandate. Why Brandt wants it stays unexplained.",
+            goal: "Loose idea: a real, honorable duel between Brandt and Karim Haddad, Lithos against Ignis, with respect on both sides. Tense and fast: Brandt fights like a wall, Haddad is the finest duelist among the Thrones and at full strength, so Brandt has to win by being clever, not stronger. The loser gives up what the winner asked for: the Southern Reach's Mandate. Why Brandt wants it stays unexplained.",
             beats: [
               "The duel, fought in private at noon.",
               "The loser yields with dignity, and the two part as friends."
@@ -604,9 +610,10 @@ window.SOLWYN_SAMPLE = {
           {
             id: "c16",
             title: "The Trap",
-            goal: "Loose idea: when pressure fails, Viktor's hidden ruthless edge shows. He lures Priya Raman into a trap and takes the Mandate. At home he stays exactly as calm and polite as ever.",
+            goal: "Loose idea: when pressure fails, Viktor's hidden ruthless edge shows. He lures Priya Raman into a trap, but she fights back with Florens at full strength and it becomes a real showdown. Viktor has no Sigil, so he wins only through preparation, nerve and the trap itself, and takes the Mandate. At home he stays exactly as calm and polite as ever.",
             beats: [
               "A meeting that is not what it seems.",
+              "The trap springs, and Priya Raman fights back.",
               "Viktor leaves the River States with the Mandate, and no one saw him take it."
             ],
             hints: [
@@ -637,7 +644,7 @@ window.SOLWYN_SAMPLE = {
           {
             id: "c18",
             title: "Ignis Against Lithos",
-            goal: "Loose idea: Clara takes the Mandate by force, Ignis against Lithos. Her hidden ruthless edge shows only here, and it costs her something. When she comes home she is as warm as ever.",
+            goal: "Loose idea: Clara takes the Mandate by force, Ignis against Lithos, in a real fight. Greta Hoffmann at full strength is far stronger, so Clara has to win by being clever, not just strong. Her hidden ruthless edge shows only here, and it costs her something. When she comes home she is as warm as ever.",
             beats: [
               "The confrontation.",
               "Clara comes home and goes straight back to riding the trams."
@@ -663,14 +670,14 @@ window.SOLWYN_SAMPLE = {
             goal: "Loose idea: someone from Solwyn finally visits the Eastern Isles and meets Mei Tanaka, Throne of the Isles, who has been hiding something for a long time.",
             beats: [
               "The Isles are quieter than they should be.",
-              "Mei Tanaka tells what was taken from her library months before the Festival of the Oath."
+              "Mei Tanaka tells of the night, months before the Festival of the Oath, when someone from Solwyn came for her Mandate and beat her in a fight in her own library."
             ],
             hints: []
           },
           {
             id: "c20",
             title: "Silence",
-            goal: "Loose idea: the trail points to Ilse Novak, who took the Isles' Mandate by stealth so the Throne did not know until it was gone. Earlier clues (the missing envoys, Ilse's unexplained trips) now read differently.",
+            goal: "Loose idea: the trail points to Ilse Novak, who faced Mei Tanaka in her library at night and took the Isles' Mandate in a real fight, Zephyr against Zephyr. Ilse stilled the air and put the lights out, so Mei never saw her face. Earlier clues (the missing envoys, Ilse's unexplained trips) now read differently.",
             beats: [
               "Ilse is confronted, or chooses to speak.",
               "The first open crack in the Pale Crown."

@@ -57,18 +57,22 @@
 
         <div class="feed" id="feed" aria-live="polite"></div>
 
-        <div class="dock glass">
-          <div class="chips" id="action-chips"></div>
-          <div class="weather-opts" id="weather-opts"></div>
-          <div class="composer">
-            <textarea id="god-input" rows="1" placeholder="Do anything a god can do…" aria-label="Your action as the god"></textarea>
-            <button class="btn primary round" id="btn-send" aria-label="Send">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
-            </button>
+        <div class="dock glass" id="dock">
+          <div class="act-panel" id="act-panel" inert>
+            <div class="act-clip"><div class="act-body">
+              <div class="chips" id="action-chips"></div>
+              <div class="weather-opts" id="weather-opts"></div>
+              <div class="composer">
+                <textarea id="god-input" rows="1" placeholder="Do anything a god can do…" aria-label="Your action as the god"></textarea>
+                <button class="btn primary round" id="btn-send" aria-label="Send">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+            </div></div>
           </div>
           <div class="dock-row">
-            <button class="btn soft continue" id="btn-continue">Continue <span class="spark">✦</span></button>
-            <button class="btn ghost small" id="btn-stop" hidden>Stop</button>
+            <button class="btn soft continue" id="btn-continue"><span id="continue-label">Continue</span> <span class="spark">✦</span></button>
+            <button class="btn soft act-btn" id="btn-act" aria-expanded="false" aria-controls="act-panel">Act <span class="act-chev"></span></button>
           </div>
         </div>
       </section>

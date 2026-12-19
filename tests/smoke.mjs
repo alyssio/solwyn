@@ -103,7 +103,13 @@ try {
   check('prompt has only the current chapter', p1.includes("The Sovereign's Report") && !p1.includes('A cable car stops dead'));
   check('prompt never contains secret hint notes', !p1.includes('First symptom') && !p1.includes('Weiss has been hiding'));
 
+  check('bottom is one slim row by default', await evaluate(`return !document.querySelector('#act-panel').classList.contains('open') && document.querySelector('#dock').getBoundingClientRect().height < 64`));
+  check('story starts below the top card', await evaluate(`const f = document.querySelector('#feed'); f.scrollTop = 0; return f.firstElementChild.getBoundingClientRect().top >= document.querySelector('.play-head').getBoundingClientRect().bottom`));
+  await evaluate(`document.querySelector('#btn-act').click()`);
+  await sleep(600);
+  check('Act slides the god actions up', await evaluate(`return document.querySelector('#act-panel').classList.contains('open') && document.querySelector('#act-panel').getBoundingClientRect().height > 80`));
   await evaluate(`document.querySelector('[data-mode=bless]').click(); const t = document.querySelector('#god-input'); t.value = 'I bless Theo Hale at the Grand Station with warm light.'; document.querySelector('#btn-send').click();`);
+  check('actions tuck away after sending', await evaluate(`return !document.querySelector('#act-panel').classList.contains('open')`));
   check('god action gets a reply', await waitFor(`SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').length === 2 && !document.querySelector('#screen-play.busy')`));
   const last = await evaluate(`return SOLWYN_DEBUG.lastPrompt.messages.at(-1).content`);
   check('god action is sent as a GOD ACTION', last.startsWith('GOD ACTION — Bless'));
@@ -111,6 +117,23 @@ try {
   check('tracker updated (faith, met)', await evaluate(`const t = SOLWYN.S.campaign.tracker; return t.faith > 10 && t.met.length > 0`));
   check('prompt stays within size limit', await evaluate(`const p = SOLWYN_DEBUG.lastPrompt; return p.total <= p.budget`));
   check('tags hidden from story text', await evaluate(`return !document.querySelector('#feed').textContent.includes('[[')`));
+
+  // Continue turns into Stop while the narrator writes
+  await evaluate(`document.querySelector('#btn-continue').click()`);
+  check('Continue turns into Stop while writing', await waitFor(`document.querySelector('#continue-label').textContent === 'Stop' && !document.querySelector('#btn-continue').disabled`, 5000));
+  await waitFor(`!document.querySelector('#screen-play.busy')`);
+  check('and back to Continue when done', await evaluate(`return document.querySelector('#continue-label').textContent === 'Continue'`));
+
+  // Top card shrinks while reading
+  await evaluate(`const f = document.querySelector('#feed'); f.scrollTop = f.scrollHeight; f.dispatchEvent(new Event('scroll'))`);
+  await sleep(700);
+  check('top card shrinks when scrolling down', await evaluate(`return document.querySelector('#screen-play').classList.contains('compact') && document.querySelector('.play-head').getBoundingClientRect().height < 56`));
+  const share = await evaluate(`return (document.querySelector('#feed').getBoundingClientRect().bottom - document.querySelector('.play-head').getBoundingClientRect().bottom) / innerHeight`);
+  check('story gets at least 70% of the screen', share >= 0.7, 'share ' + share.toFixed(2));
+  console.log('      story share of screen:', (share * 100).toFixed(0) + '%');
+  await evaluate(`const f = document.querySelector('#feed'); f.scrollTop = 0; f.dispatchEvent(new Event('scroll'))`);
+  await sleep(700);
+  check('top card expands back at the top', await evaluate(`return !document.querySelector('#screen-play').classList.contains('compact')`));
 
   // 5. Chapter end → automatic summary
   for (let i = 0; i < 4; i++) {

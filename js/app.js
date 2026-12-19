@@ -484,11 +484,28 @@
   function setBusy(v, label) {
     busy = v;
     $('#screen-play').classList.toggle('busy', v);
-    $('#btn-stop').hidden = !v || !abortCtl;
-    $('#btn-continue').disabled = v;
+    updateContinue();
     $('#btn-send').disabled = v;
     $('#busy-pill').textContent = label || '';
     $('#busy-pill').classList.toggle('show', !!(v && label));
+  }
+
+  // Continue doubles as Stop while the narrator is writing.
+  function updateContinue() {
+    const canStop = busy && !!abortCtl, b = $('#btn-continue');
+    b.disabled = busy && !canStop;
+    b.classList.toggle('stopping', canStop);
+    $('#continue-label').textContent = canStop ? 'Stop' : 'Continue';
+  }
+
+  // The god's actions live in a panel that slides up from the dock.
+  function setActOpen(open) {
+    const p = $('#act-panel'), b = $('#btn-act');
+    if (p.classList.contains('open') === open) return;
+    p.classList.toggle('open', open);
+    p.inert = !open;
+    b.setAttribute('aria-expanded', String(open));
+    if (!open && document.activeElement && p.contains(document.activeElement)) document.activeElement.blur();
   }
 
   function snapshot() { const { log, ...rest } = S.campaign; return JSON.stringify(rest); }
@@ -530,13 +547,13 @@
         onText: t => { art.classList.add('flowing'); flow.set(M.visibleText(t)); },
       });
     } catch (err) {
-      abortCtl = null;
+      abortCtl = null; updateContinue();
       const partial = err.code === 'ABORTED' && err.partial && M.visibleText(err.partial).length > 40;
       if (!partial) {
         // Roll back: remove the god entry and give the text back.
         Object.assign(c, JSON.parse(before)); c.log = c.log.filter(e => e.id !== pending.id);
         art.remove(); $(`[data-id="${pending.id}"]`)?.remove();
-        if (pending.text) { $('#god-input').value = pending.text; setMode(pending.mode || 'free'); }
+        if (pending.text) { $('#god-input').value = pending.text; setMode(pending.mode || 'free'); setActOpen(true); }
         setBusy(false);
         renderFeed();
         if (err.code !== 'ABORTED') toast(err.message, 'error', 6000);
@@ -546,7 +563,7 @@
       full = err.partial;
       toast('Stopped. The partial reply was kept.');
     }
-    abortCtl = null;
+    abortCtl = null; updateContinue();
     setBusy(true);
 
     // Memory updates
@@ -707,18 +724,42 @@
       if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); send(); }
     });
     $('#btn-send').addEventListener('click', send);
-    $('#btn-continue').addEventListener('click', () => takeTurn({ kind: S.campaign.log.length ? 'continue' : 'begin' }));
-    $('#btn-stop').addEventListener('click', () => abortCtl && abortCtl.abort());
+    $('#btn-continue').addEventListener('click', () => {
+      if (busy) { if (abortCtl) abortCtl.abort(); return; }
+      setActOpen(false);
+      takeTurn({ kind: S.campaign.log.length ? 'continue' : 'begin' });
+    });
+    $('#btn-act').addEventListener('click', () => setActOpen(!$('#act-panel').classList.contains('open')));
+    // Tapping anywhere outside the dock tucks the actions away again.
+    document.addEventListener('pointerdown', e => {
+      if ($('#act-panel').classList.contains('open') && !e.target.closest('#dock') && !e.target.closest('#modal, #toasts')) setActOpen(false);
+    }, { passive: true });
     $('#btn-chronicle').addEventListener('click', () => openChronicle());
     $('#faith-chip').addEventListener('click', () => openChronicle('faith'));
 
     const feed = $('#feed');
-    feed.addEventListener('scroll', () => { stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80; }, { passive: true });
+    // The top card shrinks to a slim bar while reading, and grows back at the top.
+    const scr = $('#screen-play'), head = $('.play-head');
+    feed.addEventListener('scroll', () => {
+      stick = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+      const st = feed.scrollTop, compact = scr.classList.contains('compact');
+      if (!compact && st > 48) scr.classList.add('compact');
+      else if (compact && st <= 4) scr.classList.remove('compact');
+    }, { passive: true });
+    // The story runs under the top card; these keep its soft fade lined up with the card's edge.
+    const measureHead = () => {
+      const h = head.offsetTop + head.offsetHeight;
+      if (!h) return;
+      scr.style.setProperty('--head-now', h + 'px');
+      if (!scr.classList.contains('compact')) scr.style.setProperty('--head-full', h + 'px');
+    };
+    if (window.ResizeObserver) new ResizeObserver(measureHead).observe(head);
+    measureHead();
     feed.addEventListener('click', async e => {
       if (e.target.closest('[data-begin]')) return takeTurn({ kind: 'begin' });
       if (e.target.closest('[data-more]')) { feedLimit += 80; const h = feed.scrollHeight; renderFeed(); feed.scrollTop = feed.scrollHeight - h; return; }
       if (busy) return;
-      if (e.target.closest('[data-undo]')) { const g = await undoLastTurn(); if (g && g.text) { input.value = g.text; setMode(g.mode); autoGrow(input); } return; }
+      if (e.target.closest('[data-undo]')) { const g = await undoLastTurn(); if (g && g.text) { input.value = g.text; setMode(g.mode); autoGrow(input); setActOpen(true); } return; }
       if (e.target.closest('[data-retry]')) { const g = await undoLastTurn(true); if (g) takeTurn({ kind: g.kind, mode: g.mode, text: g.text }); }
     });
   }
@@ -735,6 +776,7 @@
     input.value = ''; autoGrow(input);
     const m = mode;
     setMode('free');
+    setActOpen(false);
     takeTurn({ kind: 'action', mode: m, text });
   }
 

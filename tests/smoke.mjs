@@ -32,8 +32,8 @@ const errors = [];
 const send = (method, params = {}) => new Promise((resolve, reject) => {
   const i = ++id; pending.set(i, { resolve, reject }); ws.send(JSON.stringify({ id: i, method, params }));
 });
-const evaluate = async (expr) => {
-  const r = await send('Runtime.evaluate', { expression: `(async () => { ${expr} })()`, awaitPromise: true, returnByValue: true });
+const evaluate = async (expr, userGesture = false) => {
+  const r = await send('Runtime.evaluate', { expression: `(async () => { ${expr} })()`, awaitPromise: true, returnByValue: true, userGesture });
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
   return r.result.value;
 };
@@ -61,6 +61,7 @@ try {
   await send('Runtime.enable');
   await send('Page.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/index.html` });
 
@@ -154,6 +155,15 @@ try {
   await evaluate(`document.querySelector('#modal-ok').click()`);
   await sleep(500);
   check('undo removes the last turn', await evaluate(`return SOLWYN.S.campaign.log.length === ${before}`));
+
+  // Copy button on every narrator response
+  check('copy button on each narrator response', await evaluate(`const n = document.querySelectorAll('#feed .msg.narr').length; return n > 1 && document.querySelectorAll('#feed .msg.narr [data-copy]').length === n`));
+  await evaluate(`window.__copied = null; navigator.clipboard.writeText = t => { window.__copied = t; return Promise.resolve(); }; document.querySelector('#feed .msg.narr [data-copy]').click();`);
+  await sleep(300);
+  check('copy copies the full response and shows Copied', await evaluate(`const m = document.querySelector('#feed .msg.narr'); return window.__copied === m.querySelector('.narr-text').innerText.trim() && window.__copied.length > 100 && m.querySelector('[data-copy]').textContent.includes('Copied')`));
+  await evaluate(`navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')); window.__toasts = 0; const b = [...document.querySelectorAll('#feed .msg.narr [data-copy]')].pop(); b.click();`, true);
+  await sleep(300);
+  check('fallback copy works when the clipboard API is blocked', await evaluate(`return [...document.querySelectorAll('#feed .msg.narr [data-copy]')].pop().textContent.includes('Copied')`));
 
   // 7. Chronicle sheet
   check('chronicle sheet opens', await evaluate(`document.querySelector('#btn-chronicle').click(); await new Promise(r => setTimeout(r, 300)); return document.querySelector('#chronicle').classList.contains('open') && document.querySelector('#chron-body').textContent.length > 20`));

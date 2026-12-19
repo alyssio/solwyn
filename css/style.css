@@ -351,7 +351,10 @@ input[type=range] { width: 100%; accent-color: var(--frost); }
 .ripples span { font-size: 11.5px; padding: 3px 10px; border-radius: 999px; background: rgba(198, 182, 245, .12); color: var(--lilac); animation: msgIn .6s var(--ease) both; }
 .ripples span:nth-child(2) { animation-delay: .08s; }
 .ripples span:nth-child(3) { animation-delay: .16s; }
-.turn-tools { display: flex; gap: 8px; margin-top: 10px; animation: msgIn .6s var(--ease) both; }
+.turn-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; animation: msgIn .6s var(--ease) both; }
+.turn-tools [data-copy] { gap: 6px; }
+.turn-tools [data-copy] svg { width: 14px; height: 14px; flex: none; }
+.turn-tools [data-copy].copied { color: var(--snow); border-color: rgba(168, 212, 240, .45); }
 .more { display: flex; margin: 0 auto 16px; }
 
 .intro { text-align: center; margin-top: 8vh; padding: 30px 22px; }

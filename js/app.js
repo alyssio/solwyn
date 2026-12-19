@@ -415,12 +415,28 @@
       return `<div class="msg god" data-id="${e.id}"><div class="god-lbl"><span class="gi">${m.icon}</span>You · ${esc(M.ACTION_LABELS[e.mode] || 'Act')}</div><p>${esc(e.text)}</p></div>`;
     }
     if (e.role === 'narrator') {
-      return `<article class="msg narr" data-id="${e.id}"><div class="narr-text">${formatNarr(M.visibleText(e.text))}</div>${e.changes && e.changes.length ? `<div class="ripples">${e.changes.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}${isLastNarr ? turnTools() : ''}</article>`;
+      return `<article class="msg narr" data-id="${e.id}"><div class="narr-text">${formatNarr(M.visibleText(e.text))}</div>${e.changes && e.changes.length ? `<div class="ripples">${e.changes.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}${turnTools(isLastNarr)}</article>`;
     }
     if (e.role === 'marker') return `<div class="marker"><span>${esc(e.text)}</span>${e.sub ? `<b>${esc(e.sub)}</b>` : ''}</div>`;
     return '';
   }
-  const turnTools = () => `<div class="turn-tools"><button class="btn ghost small" data-retry>↻ Retry</button><button class="btn ghost small" data-undo>⤺ Undo turn</button></div>`;
+  const lastTools = () => `<button class="btn ghost small" data-retry>↻ Retry</button><button class="btn ghost small" data-undo>⤺ Undo turn</button>`;
+  const copyTool = () => `<button class="btn ghost small" data-copy aria-label="Copy this response"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg><span>Copy</span></button>`;
+  const turnTools = isLast => `<div class="turn-tools">${isLast ? lastTools() : ''}${copyTool()}</div>`;
+
+  // Copy that works on phones: the Clipboard API first, then the older select-and-copy way.
+  async function copyText(text) {
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch {}
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+    document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    ta.remove();
+    return ok;
+  }
 
   function renderFeed() {
     const feed = $('#feed'), log = S.campaign.log;
@@ -527,7 +543,7 @@
     if (current === 'play') {
       const feed = $('#feed');
       if (feed.querySelector('.intro')) feed.innerHTML = '';
-      $$('.turn-tools', feed).forEach(x => x.remove());
+      $$('.turn-tools [data-retry], .turn-tools [data-undo]', feed).forEach(x => x.remove());
       feed.insertAdjacentHTML('beforeend', entryHTML(pending));
     }
     const art = document.createElement('article');
@@ -597,7 +613,9 @@
       setBusy(false);
       if (current === 'play') {
         const last = $$('#feed .msg.narr').pop();
-        if (last && !$('.turn-tools', last)) last.insertAdjacentHTML('beforeend', turnTools());
+        const tools = last && $('.turn-tools', last);
+        if (last && !tools) last.insertAdjacentHTML('beforeend', turnTools(true));
+        else if (tools && !$('[data-retry]', tools)) tools.insertAdjacentHTML('afterbegin', lastTools());
       }
     }
   }
@@ -757,6 +775,16 @@
     measureHead();
     feed.addEventListener('click', async e => {
       if (e.target.closest('[data-begin]')) return takeTurn({ kind: 'begin' });
+      const cp = e.target.closest('[data-copy]');
+      if (cp) {
+        const text = ($('.narr-text', cp.closest('.msg')) || {}).innerText || '';
+        if (text.trim() && await copyText(text.trim())) {
+          const label = $('span', cp);
+          cp.classList.add('copied'); label.textContent = 'Copied';
+          clearTimeout(cp._t); cp._t = setTimeout(() => { cp.classList.remove('copied'); label.textContent = 'Copy'; }, 1600);
+        } else toast('Could not copy. Press and hold the text to copy it instead.', 'error');
+        return;
+      }
       if (e.target.closest('[data-more]')) { feedLimit += 80; const h = feed.scrollHeight; renderFeed(); feed.scrollTop = feed.scrollHeight - h; return; }
       if (busy) return;
       if (e.target.closest('[data-undo]')) { const g = await undoLastTurn(); if (g && g.text) { input.value = g.text; setMode(g.mode); autoGrow(input); setActOpen(true); } return; }

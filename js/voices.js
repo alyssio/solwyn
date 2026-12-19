@@ -1,0 +1,395 @@
+/* Who says each line of dialogue, so read-aloud can give characters their own voices.
+   The narrator marks every spoken line with a hidden tag, [[V: id]], placed right before the
+   opening quote mark. The site never trusts a tag blindly: it checks each quoted line against
+   the text around it (names, "she said", who is in the scene). Lines it still cannot confirm are
+   listed for one small AI check, and anything left unconfirmed is read in the narrator's voice,
+   never in a guessed character's voice.
+   Pure functions, no page access: tests/voices.test.mjs runs them in Node. */
+window.Voices = (() => {
+  // Fixed IDs for the major characters, with every way the story refers to them.
+  const CAST = [
+    { id: 'sovereign', entry: 'e_sovereign', g: 'f', name: 'the Sovereign', refs: ['Sovereign of Solwyn', 'Sovereign', 'Her Majesty'] },
+    { id: 'brandt', entry: 'e_h1', g: 'm', name: 'Mikhail Brandt (First Hand)', refs: ['Mikhail Brandt', 'Mikhail', 'Brandt', 'First Hand'] },
+    { id: 'orlova', entry: 'e_h2', g: 'f', name: 'Nadia Orlova (Second Hand)', refs: ['Nadia Orlova', 'Nadia', 'Orlova', 'Second Hand'] },
+    { id: 'dahl', entry: 'e_h3', g: 'm', name: 'Viktor Dahl (Third Hand)', refs: ['Viktor Dahl', 'Viktor', 'Dahl', 'Third Hand'] },
+    { id: 'voss', entry: 'e_h4', g: 'f', name: 'Clara Voss (Fourth Hand)', refs: ['Clara Voss', 'Clara', 'Voss', 'Fourth Hand'] },
+    { id: 'marsh', entry: 'e_h5', g: 'm', name: 'Leon Marsh (Fifth Hand)', refs: ['Leon Marsh', 'Leon', 'Marsh', 'Fifth Hand'] },
+    { id: 'novak', entry: 'e_h6', g: 'f', name: 'Ilse Novak (Sixth Hand)', refs: ['Ilse Novak', 'Ilse', 'Novak', 'Sixth Hand'] },
+    { id: 'weiss', entry: 'e_h7', g: 'm', name: 'Anton Weiss (Seventh Hand)', refs: ['Anton Weiss', 'Anton', 'Weiss', 'Seventh Hand'] },
+    { id: 'ellis', entry: 'e_h8', g: 'f', name: 'Mara Ellis (Eighth Hand)', refs: ['Mara Ellis', 'Mara', 'Ellis', 'Eighth Hand'] },
+    { id: 'hale', entry: 'e_h9', g: 'm', name: 'Theo Hale (Ninth Hand)', refs: ['Theo Hale', 'Theo', 'Hale', 'Ninth Hand'] },
+    { id: 'vega', entry: 'e_t_coast', g: 'f', name: 'Marisol Vega (Throne of the Coastlands)', refs: ['Marisol Vega', 'Marisol', 'Vega', 'Throne of the Coastlands', 'Coastlands Throne'] },
+    { id: 'raman', entry: 'e_t_river', g: 'f', name: 'Priya Raman (Throne of the River States)', refs: ['Priya Raman', 'Priya', 'Raman', 'Throne of the River States', 'River States Throne'] },
+    { id: 'haddad', entry: 'e_t_south', g: 'm', name: 'Karim Haddad (Throne of the Southern Reach)', refs: ['Karim Haddad', 'Karim', 'Haddad', 'Throne of the Southern Reach', 'Southern Reach Throne'] },
+    { id: 'tanaka', entry: 'e_t_isles', g: 'f', name: 'Mei Tanaka (Throne of the Eastern Isles)', refs: ['Mei Tanaka', 'Mei', 'Tanaka', 'Throne of the Eastern Isles', 'Eastern Isles Throne'] },
+    { id: 'hoffmann', entry: 'e_t_iron', g: 'f', name: 'Greta Hoffmann (Throne of the Ironlands)', refs: ['Greta Hoffmann', 'Greta', 'Hoffmann', 'Throne of the Ironlands', 'Ironlands Throne'] },
+    { id: 'whitaker', entry: 'e_t_storm', g: 'm', name: 'Caleb Whitaker (Throne of the High Plains)', refs: ['Caleb Whitaker', 'Caleb', 'Whitaker', 'Throne of the High Plains', 'High Plains Throne'] },
+  ];
+  const ROLES = ['narrator', ...CAST.map(c => c.id), 'male', 'female'];
+  const GENERIC = { male: 'm', female: 'f' };
+
+  const TAG_RE = /\[\[\s*([A-Za-z_]+)\s*(?::\s*([\s\S]*?))?\]\]/g;
+  const VERBS = 'said|says|asked|asks|replied|replies|answered|answers|whispered|whispers|murmured|murmurs|muttered|mutters|called|calls|shouted|shouts|snapped|snaps|added|adds|continued|continues|told|tells|began|begins|admitted|admits|agreed|agrees|warned|warns|insisted|insists|offered|offers|laughed|laughs|sighed|sighs|breathed|repeated|repeats|demanded|demands|countered|counters|observed|noted|notes|explained|explains|pressed|mused|interrupted|yelled|cried|hissed|growled|joked|teased|protested|promised|announced|declared|conceded|corrected|confirmed|guessed|suggested|ventured|managed|finished|went on|cut in|spoke|reported|reminded|whimpered|grumbled|chuckled|scoffed|sang|prayed|read|recited|echoed|tried|exclaimed|blurted|stammered';
+  const FEMALE = 'woman|women|girl|lady|mother|grandmother|grandma|sister|daughter|aunt|wife|widow|granddaughter|niece|matron|nun|queen|princess|mistress|maid';
+  const MALE = 'man|men|boy|gentleman|father|grandfather|grandpa|brother|son|uncle|husband|widower|grandson|nephew|king|prince|lad|monk';
+  const PERSON = 'guard|vendor|seller|child|kid|voice|stranger|clerk|priest|chaplain|worker|mechanic|conductor|officer|aide|envoy|attendant|driver|merchant|soldier|citizen|page|servant|messenger|porter|baker|keeper|crew|captain|guide|doctor|nurse|student|teacher|scholar|courier|operator|engineer|apprentice|elder|pilgrim|singer|musician|cook|farmer|sailor|trader|watchman|figure|someone|somebody|one|passenger|neighbor|official|secretary|assistant|steward|scribe|archivist|reporter|journalist|' + FEMALE + '|' + MALE;
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const OPEN = '“"', CLOSE = '”"';
+
+  /* ---------- Who can speak: the fixed cast, plus the world's other named characters ---------- */
+  function genderOf(entry) {
+    const d = String(entry && entry.details || '');
+    if (/^\s*Woman\b|\(she\/her\)/.test(d)) return 'f';
+    if (/^\s*Man\b|\(he\/him\)/.test(d)) return 'm';
+    return '';
+  }
+  function castFor(world) {
+    const entries = (world && world.entries) || [];
+    const people = CAST.map(c => {
+      const e = entries.find(x => x.id === c.entry);
+      const refs = new Set(c.refs);
+      if (e && e.type === 'character' && e.name && c.id !== 'sovereign') {
+        refs.add(e.name);
+        const parts = e.name.split(/\s+/);
+        if (parts.length > 1) { refs.add(parts[0]); refs.add(parts[parts.length - 1]); }
+      }
+      if (e) String(e.aliases || '').split(',').map(s => s.trim()).filter(s => s.length > 2).forEach(s => refs.add(s));
+      return { ...c, major: true, refs: [...refs] };
+    });
+    const majorEntries = new Set(CAST.map(c => c.entry));
+    entries.filter(e => e.type === 'character' && !majorEntries.has(e.id) && e.name).forEach(e => {
+      const refs = new Set([e.name]);
+      const parts = e.name.split(/\s+/);
+      if (parts.length > 1) { refs.add(parts[0]); refs.add(parts[parts.length - 1]); }
+      String(e.aliases || '').split(',').map(s => s.trim()).filter(s => s.length > 2).forEach(s => refs.add(s));
+      people.push({ id: 'minor:' + e.id, entry: e.id, g: genderOf(e), name: e.name, refs: [...refs], major: false });
+    });
+    // A name shared by two people (two "Clara"s) is not a safe way to tell them apart: drop it.
+    const owners = new Map();
+    people.forEach(p => p.refs.forEach(r => { const k = r.toLowerCase(); owners.set(k, owners.has(k) && owners.get(k) !== p ? null : p); }));
+    const lookup = new Map([...owners].filter(([, p]) => p));
+    const alts = [...lookup.keys()].sort((a, b) => b.length - a.length).map(k => {
+      // Names keep their capital letter; "the" in front of a title is allowed in either case.
+      const orig = people.flatMap(p => p.refs).find(r => r.toLowerCase() === k);
+      return esc(orig);
+    });
+    const refRe = alts.length ? new RegExp('(^|[^\\w’\'])((?:[Tt]he\\s+)?(?:' + alts.join('|') + '))(?![\\w])', 'g') : null;
+    return { people, lookup, refRe, byId: new Map(people.map(p => [p.id, p])) };
+  }
+
+  /** Every mention of a known person in a piece of narration. */
+  function mentions(text, cast) {
+    const out = [];
+    if (!cast.refRe || !text) return out;
+    cast.refRe.lastIndex = 0;
+    let m;
+    while ((m = cast.refRe.exec(text))) {
+      const full = m[2], start = m.index + m[1].length;
+      const p = cast.lookup.get(full.replace(/^the\s+/i, '').toLowerCase());
+      if (!p) continue;
+      const after = text.slice(start + full.length, start + full.length + 2);
+      out.push({ p, start, end: start + full.length, possessive: /^['’]s?\b/.test(after) || /^['’]$/.test(after.trim()) });
+    }
+    return out;
+  }
+
+  // Is position i the start of a sentence (allowing "Then", "At last," and the like in front)?
+  function sentenceStart(text, i) {
+    let before = text.slice(0, i).replace(/(?:^|\s)(?:then|now|finally|still|at last|slowly|quietly|softly|beside (?:him|her)|behind (?:him|her)|across the (?:room|table)|and)[,]?\s*$/i, ' ');
+    return /(^|[.!?…:;—–]["”’)]*)\s*$/.test(before);
+  }
+
+  /* ---------- Splitting a reply into narration and quoted lines ---------- */
+  function parse(raw) {
+    const text = String(raw).replace(TAG_RE, (_, name, arg) => name.toUpperCase() === 'V' ? '\u0001' + String(arg || '').trim() + '\u0002' : '');
+    const paras = [];
+    let carry = false;   // previous paragraph ended inside an open quote
+    text.split(/\n+/).forEach(line => {
+      if (!line.replace(/\u0001[^\u0002]*\u0002/g, '').trim()) return;
+      const segs = [];
+      let buf = '', inQ = false, pending = null, q = null;
+      const pushNarr = () => { if (buf) segs.push({ k: 'n', t: buf }); buf = ''; };
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '\u0001') {
+          const j = line.indexOf('\u0002', i);
+          const v = line.slice(i + 1, j < 0 ? line.length : j);
+          i = j < 0 ? line.length : j;
+          if (inQ) { if (!q.t.trim() && !q.tag) q.tag = v; }   // tag just inside the quote mark
+          else pending = { v, loose: false };
+          continue;
+        }
+        if (!inQ && OPEN.includes(ch)) {
+          pushNarr();
+          q = { k: 'q', t: '', tag: pending ? pending.v : null, loose: !!(pending && pending.loose), cont: carry && !segs.length };
+          pending = null; inQ = true; continue;
+        }
+        if (inQ && CLOSE.includes(ch)) { segs.push(q); q = null; inQ = false; continue; }
+        if (inQ) q.t += ch;
+        else { buf += ch; if (pending && /\S/.test(ch)) pending.loose = true; }
+      }
+      if (inQ) { q.openEnd = true; segs.push(q); }
+      pushNarr();
+      carry = inQ;
+      paras.push({ segs });
+    });
+    return paras;
+  }
+
+  /* ---------- Working out the speaker of each quoted line ---------- */
+  const verbRe = new RegExp('^(?:' + VERBS + ')\\b');
+  const nounSubject = new RegExp('^(?:the|a|an|one|another|some)\\s+(?:[a-z’\'-]+\\s+){0,2}?(' + PERSON + ')\\b', 'i');
+  const personAnywhere = new RegExp('\\b(?:the|a|an|one|another|some)\\s+(?:[a-z’\'-]+\\s+){0,2}?(?:' + PERSON + ')\\b|\\b(?:someone|somebody)\\b', 'i');
+  const genderOfNoun = n => new RegExp('^(?:' + FEMALE + ')$', 'i').test(n) ? 'f' : new RegExp('^(?:' + MALE + ')$', 'i').test(n) ? 'm' : '';
+
+  // "…," Orlova said / said Orlova / she said / the old woman said
+  function attrAfter(text, cast) {
+    let t = text.replace(/^[\s,—–-]+/, '');
+    t = t.split(/(?<=[.!?…])\s|["“”]/)[0] || '';
+    const ms = mentions(t, cast).filter(m => !m.possessive);
+    const first = ms[0];
+    if (first && first.start === t.search(/\S/)) {
+      const rest = t.slice(first.end).trimStart().replace(/^\w+ly\s+/, '');
+      if (verbRe.test(rest)) return { who: first.p };
+    }
+    const v = t.match(new RegExp('^(?:\\w+ly\\s+)?(?:' + VERBS + ')\\s+(?:\\w+ly\\s+)?'));
+    if (v) {
+      const tail = t.slice(v[0].length);
+      const m2 = mentions(tail, cast).find(m => m.start === 0 && !m.possessive);
+      if (m2) return { who: m2.p };
+      const n = tail.match(nounSubject);
+      if (n) return { noun: n[1], g: genderOfNoun(n[1]) };
+    }
+    const pr = t.match(new RegExp('^(she|he)\\s+(?:\\w+ly\\s+)?(?:' + VERBS + ')\\b', 'i'));
+    if (pr) return { pronoun: /^she$/i.test(pr[1]) ? 'f' : 'm' };
+    const n = t.match(nounSubject);
+    if (n && verbRe.test(t.slice(n[0].length).trimStart().replace(/^\w+ly\s+/, ''))) return { noun: n[1], g: genderOfNoun(n[1]) };
+    return null;
+  }
+
+  // Orlova leaned in and said, "…"   /   She said: "…"
+  function attrBefore(text, cast) {
+    const parts = text.split(/(?<=[.!?…])\s+/);
+    let frag = (parts[parts.length - 1] || '').trim();
+    if (!/[,:—–]$/.test(frag)) return null;
+    if (!new RegExp('\\b(?:' + VERBS + ')\\b').test(frag)) return null;
+    frag = frag.replace(/^(?:then|now|finally|still|at last|and)[,]?\s+/i, '');
+    const ms = mentions(frag, cast).filter(m => !m.possessive);
+    if (ms[0] && ms[0].start === 0) return { who: ms[0].p };
+    if (/^(she)\b/i.test(frag)) return { pronoun: 'f' };
+    if (/^(he)\b/i.test(frag)) return { pronoun: 'm' };
+    const n = frag.match(nounSubject);
+    if (n) return { noun: n[1], g: genderOfNoun(n[1]) };
+    return null;
+  }
+
+  // Who acts as the subject of a sentence in this narration, and is anyone unnamed doing things?
+  function subjects(text, cast) {
+    const who = new Set(), pronouns = new Set();
+    let generic = false;
+    let prevSubj = null;   // "Orlova and Voss stood...": both are subjects
+    mentions(text, cast).forEach(m => {
+      const joined = prevSubj && /^\s*(?:,|and|,\s*and)\s*$/.test(text.slice(prevSubj.end, m.start));
+      if (!m.possessive && (sentenceStart(text, m.start) || joined)) { who.add(m.p); prevSubj = m; } else prevSubj = null;
+    });
+    text.split(/(?<=[.!?…;:—])\s+|^/).forEach(s => {
+      const t = s.trim().replace(/^(?:then|now|finally|still|at last|and)[,]?\s+/i, '');
+      if (/^she\b/i.test(t)) pronouns.add('f');
+      if (/^he\b/i.test(t)) pronouns.add('m');
+    });
+    // Anyone unnamed in the scene ("a mechanic", "the guard") could be the one talking.
+    if (personAnywhere.test(text)) generic = true;
+    return { who: [...who], pronouns, generic };
+  }
+
+  const genderOfSpeaker = (s, cast) => GENERIC[s] || (cast.byId.get(s) || {}).g || '';
+
+  /** Map a tag's text to a speaker id: an exact id, or an exact full name or title. */
+  function tagSpeaker(v, cast) {
+    if (v == null) return null;
+    const k = String(v).trim().toLowerCase().replace(/^the\s+/, '');
+    if (!k) return null;
+    if (k === 'narrator' || k === 'male' || k === 'female') return k;
+    if (cast.byId.has(k)) return k;
+    if (/^npc[_ -]?m(ale)?$/.test(k) || k === 'man') return 'male';
+    if (/^npc[_ -]?f(emale)?$/.test(k) || k === 'woman') return 'female';
+    const p = cast.lookup.get(k);
+    return p ? p.id : null;
+  }
+
+  // Two different answers about the same line?
+  function clash(a, b, cast) {
+    if (!a || !b || a === b) return false;
+    const ga = genderOfSpeaker(a, cast), gb = genderOfSpeaker(b, cast);
+    const generic = x => x === 'male' || x === 'female';
+    const minor = x => String(x).startsWith('minor:');
+    // "female" and a named minor woman are the same voice; a major character is never generic.
+    if ((generic(a) && minor(b)) || (generic(b) && minor(a))) return ga !== gb;
+    return true;
+  }
+
+  function fromAttr(a, ctx) {
+    if (!a) return null;
+    if (a.who) return { s: a.who.id, sure: true, how: 'name' };
+    if (a.noun) return a.g ? { s: a.g === 'f' ? 'female' : 'male', sure: true, how: 'noun' } : { s: null, sure: false, how: 'noun' };
+    if (a.pronoun) {
+      // "she said": only safe when exactly one person of that gender is the subject of the
+      // narration just before this line in the same paragraph, and nobody unnamed is around.
+      const cands = ctx.beforeSubjects.who.filter(p => p.g === a.pronoun);
+      if (cands.length === 1 && !ctx.beforeSubjects.generic && !ctx.paraSubjects.generic) return { s: cands[0].id, sure: true, how: 'pronoun', g: a.pronoun };
+      return { s: null, sure: false, how: 'pronoun', g: a.pronoun };
+    }
+    return null;
+  }
+
+  /**
+   * Work out who speaks every quoted line.
+   * Returns { segs: [{ t, s, q, how, sure, n }], unsure: [n…] } where q marks a quoted line,
+   * s is a speaker id ('narrator', a cast id, 'minor:<entry>', 'male' or 'female'), n numbers the quotes.
+   */
+  function resolve(raw, world, cast = castFor(world)) {
+    const paras = parse(raw);
+    const segs = [];
+    const quotes = [];
+    let lastQ = null;
+    paras.forEach((p, pi) => {
+      const narrAll = p.segs.filter(s => s.k === 'n').map(s => s.t).join(' ');
+      const paraSubjects = subjects(narrAll, cast);
+      let prevInPara = null;
+      p.segs.forEach((s, si) => {
+        if (s.k === 'n') { segs.push({ t: s.t, s: 'narrator' }); return; }
+        const before = si > 0 && p.segs[si - 1].k === 'n' ? p.segs[si - 1].t : '';
+        const after = si + 1 < p.segs.length && p.segs[si + 1].k === 'n' ? p.segs[si + 1].t : '';
+        const beforeAll = p.segs.slice(0, si).filter(x => x.k === 'n').map(x => x.t).join(' ');
+        const ctx = { paraSubjects, beforeSubjects: subjects(beforeAll, cast) };
+        const attr = fromAttr(attrAfter(after, cast) || attrBefore(before, cast), ctx);
+        const tag = tagSpeaker(s.tag, cast);
+        const r = { t: s.t, q: true, n: quotes.length + 1, s: null, sure: false, how: '', pi, para: p };
+        const words = s.t.trim().split(/\s+/).filter(Boolean).length;
+        const inline = !attr && before && !/[,:—–]\s*$/.test(before) && /\S\s*$/.test(before) && !/[.!?…]["”’)]*\s*$/.test(before) && words <= 5;
+
+        if (tag && tag !== 'narrator') {
+          if (attr && attr.s && clash(tag, attr.s, cast)) Object.assign(r, { s: null, how: 'conflict', hint: [tag, attr.s] });
+          else if (attr && attr.g && !attr.s && genderOfSpeaker(tag, cast) && genderOfSpeaker(tag, cast) !== attr.g) Object.assign(r, { s: null, how: 'conflict', hint: [tag] });
+          else if (s.loose && !(attr && attr.s === tag) && !(paraSubjects.who.length === 1 && paraSubjects.who[0].id === tag)) Object.assign(r, { s: null, how: 'loose-tag', hint: [tag] });
+          else Object.assign(r, { s: tag, sure: true, how: 'tag' });
+        } else if (tag === 'narrator') {
+          if (attr && (attr.s || attr.g)) Object.assign(r, { s: null, how: 'conflict', hint: attr.s ? [attr.s] : [] });
+          else Object.assign(r, { s: 'narrator', sure: true, how: 'tag' });
+        } else if (attr && attr.sure) {
+          Object.assign(r, { s: attr.s, sure: true, how: attr.how });
+        } else if (s.cont && lastQ && lastQ.sure) {
+          Object.assign(r, { s: lastQ.s, sure: true, how: 'continued' });
+        } else if (!attr && prevInPara && prevInPara.sure && prevInPara.s !== 'narrator'
+          && subjects(p.segs.slice(p.segs.indexOf(prevInPara.src) + 1, si).filter(x => x.k === 'n').map(x => x.t).join(' '), cast).who.every(w => w.id === prevInPara.s)) {
+          Object.assign(r, { s: prevInPara.s, sure: true, how: 'same-paragraph' });
+        } else if (!attr && paraSubjects.who.length === 1 && !paraSubjects.generic
+          && [...paraSubjects.pronouns].every(g => g === paraSubjects.who[0].g)) {
+          Object.assign(r, { s: paraSubjects.who[0].id, sure: true, how: 'actor' });
+        } else if (inline) {
+          Object.assign(r, { s: 'narrator', sure: true, how: 'inline' });
+        } else {
+          // Not confirmed. A two-person exchange gives a hint for the AI check, nothing more.
+          const hint = [];
+          if (s.tag) r.badTag = s.tag;
+          if (attr && attr.g) r.g = attr.g;
+          const prev = quotes.filter(x => x.sure && x.s !== 'narrator').slice(-2);
+          if (prev.length === 2 && prev[0].s !== prev[1].s) hint.push(prev[0].s);
+          Object.assign(r, { s: null, how: attr ? attr.how : 'none', hint });
+        }
+        r.src = s;
+        quotes.push(r);
+        segs.push(r);
+        prevInPara = r;
+        lastQ = r;
+      });
+    });
+    return { segs, quotes, unsure: quotes.filter(q => !q.sure).map(q => q.n) };
+  }
+
+  /* ---------- The small AI check, only for lines still unclear ---------- */
+  function checkMessages(res, world, cast = castFor(world)) {
+    const people = cast.people.map(p => `${p.id}: ${p.name}${p.g ? (p.g === 'f' ? ' (woman)' : ' (man)') : ''}`).join('\n');
+    let passage = '', lastPi = -1;
+    res.segs.forEach(s => {
+      if (s.q && s.pi !== lastPi && passage) passage += '';
+      if (s.q) passage += `[Q${s.n}${s.sure && s.s !== 'narrator' ? '=' + s.s : ''}]“${s.t}”`;
+      else passage += s.t;
+      if (s.q) lastPi = s.pi;
+    });
+    // Rebuild paragraph breaks from the parse.
+    passage = res.segs.reduce((acc, s, i) => {
+      const brk = i > 0 && s.pi !== undefined && res.segs[i - 1].pi !== undefined && s.pi !== res.segs[i - 1].pi ? '\n' : '';
+      return acc + brk + (s.q ? `[Q${s.n}${s.sure && s.s !== 'narrator' ? '=' + s.s : ''}]“${s.t}”` : s.t);
+    }, '');
+    const ask = res.unsure.map(n => 'Q' + n).join(', ');
+    return [
+      { role: 'system', content: 'You label who speaks each quoted line in a story passage. Reply with JSON only.' },
+      { role: 'user', content:
+`SPEAKERS (id: who)
+${people}
+male: any other man or boy
+female: any other woman or girl
+narrator: not spoken aloud (a sign, a written line, a quoted word or title), or you cannot tell for sure
+
+PASSAGE (every quoted line is marked [Qn]; [Qn=id] lines are already known)
+${passage}
+
+Who speaks ${ask}? Reply only with JSON like {"Q1":"orlova","Q2":"male"}, using only the ids above. If you are not sure, use "narrator".` },
+    ];
+  }
+
+  function applyCheck(res, answers, world, cast = castFor(world)) {
+    const a = answers && typeof answers === 'object' ? answers : {};
+    res.quotes.forEach(q => {
+      if (q.sure) return;
+      const v = tagSpeaker(a['Q' + q.n] ?? a[q.n], cast);
+      // Even the AI's answer must agree with a "she said"/"he said" next to the line.
+      if (v && v !== 'narrator' && !(q.g && genderOfSpeaker(v, cast) && genderOfSpeaker(v, cast) !== q.g)) Object.assign(q, { s: v, sure: true, how: 'ai-check' });
+    });
+    res.unsure = res.quotes.filter(q => !q.sure).map(q => q.n);
+    return res;
+  }
+
+  function parseAnswer(text) {
+    const m = String(text || '').match(/\{[\s\S]*\}/);
+    if (!m) return {};
+    try { return JSON.parse(m[0]); } catch { return {}; }
+  }
+
+  /** The voice a speaker uses: a cast id, 'male'/'female' for everyone else, or 'narrator'. */
+  function voiceRole(s, cast) {
+    if (!s || s === 'narrator') return 'narrator';
+    if (s === 'male' || s === 'female') return s;
+    const p = cast.byId.get(s);
+    if (!p) return 'narrator';
+    if (p.major) return p.id;
+    return p.g === 'f' ? 'female' : p.g === 'm' ? 'male' : 'narrator';
+  }
+
+  /** What to read aloud, in order: [{ text, role }], unconfirmed lines in the narrator's voice. */
+  function readingPlan(res, world, cast = castFor(world)) {
+    const out = [];
+    res.segs.forEach(s => {
+      const role = s.q ? (s.sure ? voiceRole(s.s, cast) : 'narrator') : 'narrator';
+      const t = s.t.replace(/\s+/g, ' ').replace(/^[\s,;:—–-]+/, '').trim();
+      if (!t || !/[\p{L}\p{N}]/u.test(t)) return;
+      const last = out[out.length - 1];
+      if (last && last.role === role && !s.q && !last.q) last.text += ' ' + t;
+      else out.push({ text: t, role, q: !!s.q });
+    });
+    return out.map(({ text, role }) => ({ text, role }));
+  }
+
+  /** The dialogue rules added to the narrator's instructions. */
+  function narratorRule() {
+    return `SPEAKER TAGS (hidden from the player; required)
+- Put a speaker tag right before the opening quote mark of EVERY line of spoken dialogue, with no space: [[V: id]]"Words."
+- If one line is split by narration ("Wait," she said, "listen."), tag both halves.
+- ids: ${CAST.map(c => c.id + ' = ' + c.name).join('; ')}.
+- Anyone else who speaks: [[V: male]] or [[V: female]]. Quoted words nobody says aloud (a sign, a letter, a title): [[V: narrator]].
+- Use only these ids. Never write tags anywhere else, and never mention them.`;
+  }
+
+  return { CAST, ROLES, castFor, parse, resolve, checkMessages, applyCheck, parseAnswer, readingPlan, voiceRole, narratorRule, tagSpeaker };
+})();

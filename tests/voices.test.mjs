@@ -1,0 +1,137 @@
+// Speaker detection tests for character voices: node tests/voices.test.mjs
+// Each case lists who must be heard for every quoted line, in order. "narrator" means the line
+// could not be confirmed and must fall back to the narrator voice (never a guessed character).
+import fs from 'node:fs';
+import vm from 'node:vm';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ctx = { window: {}, console };
+vm.createContext(ctx);
+for (const f of ['js/config.js', 'js/sample.js', 'js/voices.js', 'js/memory.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+const V = ctx.window.Voices, M = ctx.window.Memory || ctx.window.M, world = ctx.window.SOLWYN_SAMPLE.world;
+const cast = V.castFor(world);
+const strand = cast.people.find(p => p.name === 'Helena Strand');
+const strandVoice = strand.g === 'f' ? 'female' : 'male';
+
+const cases = [
+  // Tagged dialogue
+  ['tagged back-and-forth', '[[V: orlova]]"You are late."\n\n[[V: brandt]]"I am exactly on time."\n\n[[V: orlova]]"For you, perhaps."', ['orlova', 'brandt', 'orlova']],
+  ['tagged, no "said", two Hands', 'The car rocked on its cable.\n\n[[V: weiss]]"It always does that."\n\n[[V: hale]]"It never used to."', ['weiss', 'hale']],
+  ['tagged Sovereign (no personal name)', 'The Sovereign looked up from the letter.\n\n[[V: sovereign]]"Then we will go ourselves."', ['sovereign']],
+  ['tag with a space before the quote', '[[V: voss]] "Keep the crowd moving."', ['voss']],
+  ['tag just inside the quote mark', '"[[V: novak]]Nobody saw me."', ['novak']],
+  ['tag written as a full name', '[[V: Nadia Orlova]]"Charming."', ['orlova']],
+  ['tag written as a title', '[[V: the Second Hand]]"Charming."', ['orlova']],
+  ['split line, both halves tagged', '[[V: voss]]"Wait," Voss said, [[V: voss]]"listen to the cables."', ['voss', 'voss']],
+  ['NPC tags', '[[V: female]]"Fresh bread!"\n\n[[V: male]]"Two, please."', ['female', 'male']],
+  ['sign tagged as narrator', 'The note said [[V: narrator]]"Meet me at the Spire."', ['narrator']],
+  ['curly quotes', '[[V: brandt]]“We leave at dawn.”', ['brandt']],
+  // Tag checks: wrong or broken tags never pick a voice on their own
+  ['tag contradicts "Brandt said"', '[[V: orlova]]"Enough," Brandt said.', ['narrator']],
+  ['tag contradicts "he said"', '[[V: orlova]]"Enough," he said.', ['narrator']],
+  ['unknown tag id', '[[V: bob]]"Hello there."', ['narrator']],
+  ['loose tag confirmed by the actor', '[[V: dahl]]Dahl sighed. "Fine."', ['dahl']],
+  ['loose tag on the wrong person', '[[V: dahl]]Orlova smiled. "Fine."', ['narrator']],
+  ['narrator tag on a line with "she said"', '[[V: narrator]]"Go," she said.', ['narrator']],
+  // Untagged lines: attribution
+  ['name said', '"We need more time," Orlova said.', ['orlova']],
+  ['said name', '"Not today," said Brandt.', ['brandt']],
+  ['asked name', '"Is it true?" asked Orlova.', ['orlova']],
+  ['title instead of name', '"The cables will hold," the Seventh Hand said.', ['weiss']],
+  ['Sovereign by title', '"Let them come," the Sovereign said.', ['sovereign']],
+  ['Her Majesty', '"Sit," Her Majesty said.', ['sovereign']],
+  ['Throne by title', '"Trade is trade," the Throne of the Coastlands said.', ['vega']],
+  ['Throne by first name', '"Good," Greta said.', ['hoffmann']],
+  ['nickname / first name', '"Theo, wait," Mara said.', ['ellis']],
+  ['adverb before verb', '"Fine," Dahl finally said.', ['dahl']],
+  ['said to someone', '"Sit down," Voss said to Hale.', ['voss']],
+  ['began after a broken-off line', '"The cable—" Weiss began.', ['weiss']],
+  ['split line untagged', '"Wait," Voss said, "listen to the cables."', ['voss', 'voss']],
+  ['addressing the Sovereign', '"Your Majesty," Novak said, "the envoy is here."', ['novak', 'novak']],
+  ['two speakers in one paragraph', '"Now," Brandt said. "Not yet," Orlova answered.', ['brandt', 'orlova']],
+  ['said before the quote', 'Orlova leaned in and said, "Not here."', ['orlova']],
+  ['she said with one woman just named', 'Novak closed the file. "Someone has been here," she said.', ['novak']],
+  ['named minor character', '"The Council agrees," Strand said.', [strandVoice]],
+  ['old woman', '"Over here," the old woman said.', ['female']],
+  ['young boy', '"Look!" the boy said.', ['male']],
+  // Names mentioned but not speaking
+  ['name only inside the quote', '"Brandt will hate this," Ellis said.', ['ellis']],
+  ['possessive is not the speaker', 'Brandt\'s aide stepped forward. "Sir, the car is ready."', ['narrator']],
+  ['he said, only a woman named', '"Orlova is lying," he said.', ['narrator']],
+  ['she, but Brandt is the object', 'She glanced at Brandt. "He is late again."', ['narrator']],
+  ['she asked, only Brandt named', 'Brandt waited. "Well?" she asked.', ['narrator']],
+  // Action beats
+  ['action beat names one person', 'Dahl folded his hands. "The numbers are wrong."', ['dahl']],
+  ['actor looks at someone', 'Marsh looked at Weiss. "You signed it."', ['marsh']],
+  ['Her Majesty as the actor', 'Her Majesty set down her pen. "Go on."', ['sovereign']],
+  ['The Third Hand as the actor', 'The Third Hand cleared his throat. "The budget is closed."', ['dahl']],
+  ['actor with two lines', 'Ellis checked her list. "Bells. Lanterns." She frowned. "Where are the ribbons?"', ['ellis', 'ellis']],
+  ['actor plus an unnamed person', 'Hale and a mechanic bent over the engine. "Hand me the wrench," he said.', ['narrator']],
+  // Quotes inside narration
+  ['banner text', 'The banner over the station read "Welcome Home" in gold letters.', ['narrator']],
+  ['nickname in narration', 'People still call it "the old road" up here.', ['narrator']],
+  // Unclear speakers
+  ['two women, she said', 'Orlova and Voss stood by the window. "It is cold," she said.', ['narrator']],
+  ['unnamed voice', '"Who goes there?" a voice called from the dark.', ['narrator']],
+  ['conductor, gender unknown', '"Tickets," the conductor said.', ['narrator']],
+  ['back-and-forth with no "said" after two lines', '"Did you sign it?" Marsh asked.\n\n"I signed what I was given," Weiss said.\n\n"That is not an answer."\n\n"It is the only one you will get."', ['marsh', 'weiss', 'narrator', 'narrator']],
+  ['line carried over two paragraphs', '"First," Ellis said, "the bells.\n\n"Then the lanterns."', ['ellis', 'ellis', 'ellis']],
+];
+
+// Cases that need the small AI check: [name, text, answers from the check, expected after it]
+const checked = [
+  ['AI check settles a two-woman scene', 'Orlova and Voss stood by the window. "It is cold," she said.', { Q1: 'voss' }, ['voss']],
+  ['AI check settles a back-and-forth', '"Did you sign it?" Marsh asked.\n\n"I signed what I was given," Weiss said.\n\n"That is not an answer."\n\n"It is the only one you will get."', { Q3: 'marsh', Q4: 'weiss' }, ['marsh', 'weiss', 'marsh', 'weiss']],
+  ['AI check settles a wrong tag', '[[V: orlova]]"Enough," Brandt said.', { Q1: 'brandt' }, ['brandt']],
+  ['AI answer against "he said" is refused', '"Orlova is lying," he said.', { Q1: 'orlova' }, ['narrator']],
+  ['AI answer with an unknown id is refused', '"Tickets," the conductor said.', { Q1: 'conductor' }, ['narrator']],
+  ['AI says male for an unnamed man', '"Tickets," the conductor said.', { Q1: 'male' }, ['male']],
+  ['AI says narrator', '"Who goes there?" a voice called from the dark.', { Q1: 'narrator' }, ['narrator']],
+  ['AI answers only what was asked', '"Now," Brandt said. "Hm." She turned to Novak and Voss. "Yes?"', { Q1: 'orlova', Q2: 'novak', Q3: 'voss' }, null],
+];
+
+const heard = res => res.quotes.map(q => q.sure ? V.voiceRole(q.s, cast) : 'narrator');
+let pass = 0, fail = 0;
+const report = (ok, name, got, want) => { if (ok) pass++; else { fail++; console.log('FAIL ', name, '\n   got ', JSON.stringify(got), '\n   want', JSON.stringify(want)); } };
+
+for (const [name, text, want] of cases) {
+  const got = heard(V.resolve(text, world, cast));
+  report(JSON.stringify(got) === JSON.stringify(want), name, got, want);
+}
+for (const [name, text, answers, want] of checked) {
+  const res = V.resolve(text, world, cast);
+  const before = res.quotes.filter(q => q.sure).map(q => [q.n, q.s]);
+  V.applyCheck(res, answers, world, cast);
+  if (want) report(JSON.stringify(heard(res)) === JSON.stringify(want), name, heard(res), want);
+  else report(before.every(([n, s]) => res.quotes[n - 1].s === s), name, res.quotes.map(q => q.s), 'confirmed lines unchanged');
+}
+
+// The check is only asked about unclear lines, and lists every speaker id.
+{
+  const res = V.resolve('"Now," Brandt said.\n\n"Who is there?" a voice called.', world, cast);
+  const msgs = V.checkMessages(res, world, cast);
+  const ok = res.unsure.join() === '2' && /Who speaks Q2\?/.test(msgs[1].content) && /\[Q1=brandt\]/.test(msgs[1].content) && V.ROLES.filter(r => r !== 'narrator').every(r => msgs[1].content.includes(r + ':') || r === 'male' || r === 'female');
+  report(ok, 'AI check asks only about unclear lines', res.unsure, [2]);
+  report(V.resolve('"Now," Brandt said.', world, cast).unsure.length === 0, 'no AI check when every line is confirmed', '', '');
+}
+
+// Reading plan: narration in the narrator voice, each speaker in their own.
+{
+  const plan = V.readingPlan(V.resolve('Snow drifts past the Summit Chamber.\n\n[[V: orlova]]"You are late," Orlova said.\n\n[[V: brandt]]"I am never late."\n\nThe Sovereign says nothing.', world, cast), world, cast);
+  const want = [['narrator', 'Snow drifts past the Summit Chamber.'], ['orlova', 'You are late,'], ['narrator', 'Orlova said.'], ['brandt', 'I am never late.'], ['narrator', 'The Sovereign says nothing.']];
+  report(JSON.stringify(plan.map(p => [p.role, p.text])) === JSON.stringify(want), 'reading plan: narration plus two speakers', plan, want);
+}
+
+// Tags never reach the screen or Copy.
+if (M && M.visibleText) {
+  const shown = M.visibleText('[[V: orlova]]"You are late."\n\n"[[V: novak]]Quiet."\n\n[[V: brandt]]"I am');
+  report(!/\[\[|V:/.test(shown) && shown.includes('"You are late."') && shown.includes('"Quiet."'), 'speaker tags hidden from the story text', shown, 'no tags');
+}
+
+// The narrator is told about the tags.
+report(V.narratorRule().includes('[[V: id]]') && V.CAST.every(c => V.narratorRule().includes(c.id + ' = ')), 'narrator instructions list every id', '', '');
+
+console.log(`\n${pass}/${pass + fail} speaker tests passed`);
+process.exit(fail ? 1 : 0);

@@ -212,7 +212,7 @@ BOOKKEEPING TAGS (put them on their own lines at the very end; they are hidden f
 [[FAITH: +3 | reason]] or [[FAITH: -5 | reason]]  how the people's faith in the god shifts (-10..+10)
 [[MOOD: a few words]]  how the people feel about their god now
 [[WEATHER: words]]  if the weather changes
-[[AWAIT]]  when a character speaks directly to the god and is now waiting for the god's answer`;
+[[AWAIT]]  when a character speaks directly to the god and is now waiting for the god's answer${window.Voices ? '\n\n' + window.Voices.narratorRule() : ''}`;
   }
 
   function worldCore(world) {
@@ -299,9 +299,16 @@ ${bullet(world.never)}`;
     return `GOD ACTION — ${ACTION_LABELS[entry.mode] || 'Act'}: ${entry.text}`;
   }
 
+  // Past replies keep their speaker tags, so the narrator sees the format it must keep using.
+  function historyText(text) {
+    const keep = [];
+    const t = String(text).replace(TAG_RE, (m, name) => { if (name.toUpperCase() !== 'V') return ''; keep.push(m); return '\u0001' + (keep.length - 1) + '\u0002'; });
+    return visibleText(t).replace(/\u0001(\d+)\u0002/g, (_, i) => keep[i]);
+  }
+
   function logToMessage(entry) {
     if (entry.role === 'god') return { role: 'user', content: godMessage(entry) };
-    if (entry.role === 'narrator') return { role: 'assistant', content: visibleText(entry.text) };
+    if (entry.role === 'narrator') return { role: 'assistant', content: historyText(entry.text) };
     return null;
   }
 
@@ -330,7 +337,7 @@ ${bullet(world.never)}`;
       return t;
     };
 
-    const pendingMsg = godMessage(pending);
+    const pendingMsg = godMessage(pending) + (window.Voices ? '\n\n(Reminder: put [[V: id]] right before the opening quote mark of every spoken line.)' : '');
     used += pendingMsg.length;
     const rules = take('Narrator rules', narratorRules(state));
     const core = take('World bible', worldCore(state.world), budget * 0.35);

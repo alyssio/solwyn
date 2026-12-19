@@ -369,6 +369,14 @@ input[type=range] { width: 100%; accent-color: var(--frost); }
 .voice-pick span { display: block; min-width: 0; }
 .voice-pick b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .voice-pick small { display: block; color: var(--faint); font-size: 11.5px; }
+.cast-list { border-radius: var(--r-md); border: 1px solid var(--line); background: rgba(10, 16, 28, .35); }
+.cast-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 8px; align-items: center; padding: 10px; border-bottom: 1px solid var(--line); }
+.cast-row:last-child { border-bottom: 0; }
+.cast-who { grid-column: 1 / -1; min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.cast-who b { font-weight: 500; white-space: nowrap; }
+.cast-who small { color: var(--faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cast-row select, .cast-row input { min-width: 0; width: 100%; }
+.cast-row [data-cast-preview].speaking { color: var(--snow); border-color: rgba(168, 212, 240, .45); }
 .voice-row [data-preview].speaking { color: var(--snow); border-color: rgba(168, 212, 240, .45); }
 .more { display: flex; margin: 0 auto 16px; }
 

@@ -454,10 +454,53 @@
   /* ================= Read aloud (built-in Web Speech API, or ElevenLabs) ================= */
   const ELEVEN_VOICE = 'T2sZgOl8ol4kf4u6yM2z';
   const ELEVEN_MODEL = 'eleven_flash_v2_5';   // ElevenLabs' fastest model, half the price per character
+  // Default ElevenLabs voices, picked from the voice library to match each character's profile.
+  const CAST_VOICES = {
+    narrator: ELEVEN_VOICE,
+    sovereign: 'kBag1HOZlaVBH7ICPE8x',   // Sally Ford: mature, calm, classy
+    brandt: 'V2bPluzT7MuirpucVAKH',      // Bill Adams: deep, wise, calm and commanding
+    orlova: 'irzJNDCo2SzXrIpo6Yd6',      // Ms O: confident, steady, slight Russian accent
+    dahl: 'KxUDtzEdnokdAOIzk9eE',        // Markus: calm, serious, slight Scandinavian accent
+    voss: 'qSeXEcewz7tA0Q0qk9fH',        // Victoria: warm, relatable
+    marsh: 'mkZwO4JCm0yEo6WmjZjA',       // Robert Forrest: speaks with passion
+    novak: 'KoVIHoyLDrQyd4pGalbs',       // Autumn Veil: quiet power, velvety
+    weiss: '63HwSGwGI716FVqV1q2K',       // Connery: tense, nervy
+    ellis: 'E4IXevHtHpKGh0bvrPPr',       // Emilia Bennett: young, warm, British
+    hale: 'TWUKKXAylkYxxlPe4gx0',        // Armando: young, realistic, slightly hoarse
+    vega: 'XjJZDs8qBsxY4vx0TGuV',        // Vanessa: friendly, Latin accent, 40s
+    raman: 'gM97WcXnv5iYPHhVZJN8',       // Rashi: warm, steady, Indian English
+    haddad: 'tlETan7Okc4pzjD0z62P',      // Mohammed: calm, controlled, well-spoken
+    tanaka: 'DiHqGqDdN8tWkUxlsPeg',      // Yuki: gentle, precise, Japanese accent
+    hoffmann: 'e08a4DxAw2gRDHs73Vg0',    // Charlotte: authoritative, German accent
+    whitaker: 'VU16byTywsWv5JpI8rbc',    // Ash: magnetic, hard to read
+    male: 'iP95p4xoKVk53GoZ742B',        // Chris: natural, down to earth
+    female: '0IdiDzv8s1u4MJX5rxvj',      // Dawn: neutral, clear adult
+  };
+  const castRoles = () => [
+    ['narrator', 'Narrator', 'Everything that isn\u2019t dialogue'],
+    ...Voices.CAST.map(c => { const m = c.name.match(/^(.*?)(?: \((.*)\))?$/); return [c.id, m[1].replace(/^the /, 'The '), m[2] || 'Throne of Solwyn']; }),
+    ['male', 'Default man', 'Minor characters and citizens'],
+    ['female', 'Default woman', 'Minor characters and citizens'],
+  ];
   const Voice = (() => {
     const synth = () => window.speechSynthesis;
     const supported = () => !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
-    const opts = () => ({ uri: '', rate: 1, pitch: 1, engine: 'browser', elevenVoice: ELEVEN_VOICE, ...(S.settings.voice || {}) });
+    const opts = () => ({ uri: '', rate: 1, pitch: 1, engine: 'browser', elevenVoice: ELEVEN_VOICE, cast: {}, ...(S.settings.voice || {}) });
+    const castOf = role => (opts().cast || {})[role] || {};
+    const roleGender = role => role === 'female' ? 'f' : role === 'male' ? 'm' : ((Voices.CAST.find(c => c.id === role) || {}).g || '');
+    // Built-in voice for a role: its own pick, else the narrator's voice, a little higher or lower.
+    function builtInFor(role) {
+      const o = opts(), own = find(role === 'narrator' ? o.uri : castOf(role).uri);
+      if (own) return { voice: own, mul: 1 };
+      const g = role === 'narrator' ? '' : roleGender(role);
+      return { voice: find(o.uri), mul: g === 'f' ? 1.12 : g === 'm' ? 0.88 : 1 };
+    }
+    function elevenFor(role) {
+      const own = String(castOf(role).eleven || '').trim();
+      if (own) return own;
+      if (role === 'narrator') return String(opts().elevenVoice || ELEVEN_VOICE).trim();
+      return CAST_VOICES[role] || elevenFor('narrator');
+    }
     let current = null, token = 0;
     let audio = null, audioUrl = '', speechUnlocked = false;
 
@@ -478,41 +521,65 @@
       const label = $('span', btn);
       if (label) label.textContent = on ? 'Stop' : (btn.dataset.idle || 'Listen');
     }
+    let settle = null;   // ends the clip that is playing, when stopped
     function stop() {
       token++;
       if (current) mark(current.btn, false);
       current = null;
       if (audio) { audio.onended = audio.onerror = null; try { audio.pause(); } catch {} }
+      if (settle) { const s = settle; settle = null; s(false); }
       try { synth().cancel(); } catch {}
     }
-    // Built-in voices are used for previews from the voice list (uri given) and when ElevenLabs is off.
+    // One voice for a whole text: previews from the big voice list (uri given), or plain text.
     function speak(text, btn, id, uri) {
-      if (uri === undefined && opts().engine === 'eleven') return speakEleven(text, btn, id);
-      return speakBuiltIn(text, btn, id, uri);
+      if (uri !== undefined) return speakPlanBuiltIn([{ text, role: 'narrator' }], btn, id, uri);
+      return speakPlan([{ text, role: 'narrator' }], btn, id);
     }
-    function speakBuiltIn(text, btn, id, uri) {
-      if (!supported()) { toast('Read-aloud is not available in this browser.', 'error'); return; }
+    // A plan is [{ text, role }]: narration in the narrator's voice, each line in its speaker's.
+    function speakPlan(plan, btn, id) {
+      return opts().engine === 'eleven' ? speakPlanEleven(plan, btn, id) : speakPlanBuiltIn(plan, btn, id);
+    }
+    function speakPlanBuiltIn(plan, btn, id, uri) {
+      if (!supported()) { toast('Read-aloud is not available in this browser.', 'error'); stop(); return; }
       const wasBusy = (() => { try { return synth().speaking || synth().pending; } catch { return false; } })();
       stop();
-      const my = token, o = opts(), voice = find(uri !== undefined ? uri : o.uri);
+      const my = token, o = opts();
       current = { btn, id, my };
       mark(btn, true);
       const done = () => { if (token === my) { if (current) mark(current.btn, false); current = null; } };
       const go = () => {
         if (token !== my) return;
         try { synth().resume(); } catch {}
-        const pieces = chunks(text);
-        pieces.forEach((t, i) => {
-          const u = new window.SpeechSynthesisUtterance(t);
-          if (voice) { try { u.voice = voice; } catch {} u.lang = voice.lang; }
-          u.rate = Number(o.rate) || 1; u.pitch = Number(o.pitch) || 1;
-          if (i === pieces.length - 1) u.onend = done;
-          u.onerror = e => { if (e && e.error !== 'interrupted' && e.error !== 'canceled') done(); };
-          synth().speak(u);
+        const utts = [];
+        plan.forEach(unit => {
+          const b = uri !== undefined ? { voice: find(uri), mul: 1 } : builtInFor(unit.role);
+          chunks(unit.text).forEach(t => {
+            const u = new window.SpeechSynthesisUtterance(t);
+            if (b.voice) { try { u.voice = b.voice; } catch {} u.lang = b.voice.lang; }
+            u.rate = Number(o.rate) || 1; u.pitch = Math.min(2, (Number(o.pitch) || 1) * b.mul);
+            u.onerror = e => { if (e && e.error !== 'interrupted' && e.error !== 'canceled') done(); };
+            utts.push(u);
+          });
         });
+        if (!utts.length) return done();
+        utts[utts.length - 1].onend = done;
+        utts.forEach(u => synth().speak(u));
       };
       // iPhone browsers can drop speech queued right after a cancel; the first tap always speaks at once.
       if (wasBusy) setTimeout(go, 80); else go();
+    }
+    // Read a narrator reply with character voices. Unclear lines may need the small AI check first.
+    function speakEntry(entry, btn, id) {
+      if (opts().engine === 'eleven') unlockAudio();
+      unlockSpeech();
+      const got = Speakers.forEntry(entry);
+      const run = res => speakPlan(Voices.readingPlan(res, S.world), btn, id);
+      if (!got.wait) return run(got.res);
+      stop();
+      const my = token;
+      current = { btn, id, my };
+      mark(btn, true);
+      got.wait.then(res => { if (token === my) run(res); });
     }
     // After the feed is redrawn, show which reply is still being read.
     function remark() {
@@ -594,36 +661,46 @@
       await keep(k, buf);
       return buf;
     }
-    function fallBack(reason, text, btn, id) {
-      if (supported()) { toast('ElevenLabs: ' + reason + '. Using the built-in voice.', '', 4200); speakBuiltIn(text, btn, id); }
+    function fallBack(reason, plan, btn, id) {
+      if (supported()) { toast('ElevenLabs: ' + reason + '. Using the built-in voice.', '', 4200); speakPlanBuiltIn(plan.map(({ text, role }) => ({ text, role })), btn, id); }
       else { toast('ElevenLabs: ' + reason + '.', 'error', 4200); stop(); }
     }
-    async function speakEleven(text, btn, id, vidOverride) {
+    function playBuf(buf) {
+      return new Promise(resolve => {
+        settle = resolve;
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        audioUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
+        const rate = Number(opts().rate) || 1;
+        audio.onended = () => { settle = null; resolve(true); };
+        audio.onerror = () => { settle = null; resolve(false); };
+        audio.src = audioUrl;
+        audio.defaultPlaybackRate = rate; audio.playbackRate = rate;
+        audio.preservesPitch = audio.webkitPreservesPitch = true;
+        const p = audio.play();
+        if (p && p.catch) p.catch(() => { settle = null; resolve(false); });
+      });
+    }
+    // Each piece is fetched once (a few ahead of time) and saved, then played in order.
+    async function speakPlanEleven(plan, btn, id) {
       stop();
-      const key = elevenKey(), vid = (vidOverride || opts().elevenVoice || ELEVEN_VOICE).trim();
-      const clean = String(text).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-      if (!key) return fallBack('no API key yet (add it in Settings)', clean, btn, id);
-      if (!vid) return fallBack('no voice ID set', clean, btn, id);
+      const key = elevenKey();
+      if (!key) return fallBack('no API key yet (add it in Settings)', plan, btn, id);
       unlockAudio(); unlockSpeech();
       const my = token;
       current = { btn, id, my };
       mark(btn, true);
-      try {
-        const buf = await elevenAudio(clean, vid, key);
+      const jobs = plan.map(u => ({ text: u.text, role: u.role, vid: elevenFor(u.role) }));
+      const get = i => { const j = jobs[i]; if (j && !j.p) { j.p = elevenAudio(j.text, j.vid, key); j.p.catch(() => {}); } };
+      for (let i = 0; i < jobs.length; i++) {
+        get(i); get(i + 1); get(i + 2);
+        let buf;
+        try { buf = await jobs[i].p; } catch (err) { if (token === my) fallBack(err.message || 'something went wrong', jobs.slice(i), btn, id); return; }
         if (token !== my) return;
-        if (audioUrl) URL.revokeObjectURL(audioUrl);
-        audioUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
-        const rate = Number(opts().rate) || 1;
-        audio.src = audioUrl;
-        audio.defaultPlaybackRate = rate; audio.playbackRate = rate;
-        audio.preservesPitch = audio.webkitPreservesPitch = true;
-        audio.onended = () => { if (token === my) { if (current) mark(current.btn, false); current = null; } };
-        audio.onerror = () => { if (token === my) fallBack('could not play the audio', clean, btn, id); };
-        const p = audio.play();
-        if (p && p.catch) p.catch(() => { if (token === my) fallBack('could not play the audio', clean, btn, id); });
-      } catch (err) {
-        if (token === my) fallBack(err.message || 'something went wrong', clean, btn, id);
+        const ok = await playBuf(buf);
+        if (token !== my) return;
+        if (!ok) { fallBack('could not play the audio', jobs.slice(i), btn, id); return; }
       }
+      if (token === my) { mark(btn, false); current = null; }
     }
     // Characters left on the plan (free to ask; needs the key's "User" read permission).
     let usageStamp = 0, usageFor = '', usageMsg = '';
@@ -641,7 +718,40 @@
       } catch { usageMsg = 'Characters left: could not reach ElevenLabs.'; }
       return usageMsg;
     }
-    return { supported, list, speak, speakEleven, stop, remark, isCurrent, usage };
+    return { supported, list, speak, speakPlan, speakEntry, stop, remark, isCurrent, usage, elevenFor };
+  })();
+
+  /* Who speaks each line of a reply (see js/voices.js). Lines the page cannot confirm get one
+     small AI check, only when needed; its answer is saved with the reply. */
+  const Speakers = (() => {
+    const pending = new Map();
+    const sig = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36) + '.' + t.length; };
+    const checked = e => !!(e.speakerCheck && e.speakerCheck.sig === sig(e.text));
+    function local(entry) {
+      const res = Voices.resolve(entry.text, S.world);
+      if (res.unsure.length && checked(entry)) Voices.applyCheck(res, entry.speakerCheck.answers, S.world);
+      return res;
+    }
+    const needsCheck = (entry, res) => res.unsure.length > 0 && !checked(entry);
+    function check(entry) {
+      if (pending.has(entry.id)) return pending.get(entry.id);
+      const p = (async () => {
+        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000);
+        try {
+          const res = Voices.resolve(entry.text, S.world);
+          const out = await AI.chat({ settings: { ...S.settings, temperature: 0 }, messages: Voices.checkMessages(res, S.world), maxTokens: 200, purpose: 'speakers', signal: ctl.signal });
+          entry.speakerCheck = { sig: sig(entry.text), answers: Voices.parseAnswer(out) };
+          save('campaign');
+        } catch { /* unconfirmed lines stay in the narrator's voice */ }
+        finally { clearTimeout(t); pending.delete(entry.id); }
+        return local(entry);
+      })();
+      pending.set(entry.id, p);
+      return p;
+    }
+    function forEntry(entry) { const res = local(entry); return needsCheck(entry, res) ? { res, wait: check(entry) } : { res }; }
+    function afterReply(entry) { const res = local(entry); if (needsCheck(entry, res)) check(entry); }
+    return { forEntry, afterReply, check };
   })();
 
   const lastTools = () => `<button class="btn ghost small" data-retry>↻ Retry</button><button class="btn ghost small" data-undo>⤺ Undo turn</button>`;
@@ -814,6 +924,7 @@
     c.log.push(entry);
     if (pending.mode === 'weather' && pending.text) c.city.weather = pending.text.slice(0, 60);
     const { beatDone, changes } = M.applyTags(S, full, thread);
+    Speakers.afterReply(entry);
     const met = M.autoMeet(S, M.visibleText(full), thread);
     met.forEach(n => changes.push('Met ' + n));
     entry.changes = [...new Set(changes)].filter(x => x !== 'A hint was revealed');
@@ -1005,7 +1116,9 @@
       const sp = e.target.closest('[data-speak]');
       if (sp) {
         const msg = sp.closest('.msg'), id = msg.dataset.id || '';
+        const entry = S.campaign.log.find(x => x.id === id && x.role === 'narrator');
         if (Voice.isCurrent(id) || sp.classList.contains('speaking')) Voice.stop();
+        else if (entry) Voice.speakEntry(entry, sp, id);
         else Voice.speak(($('.narr-text', msg) || {}).innerText || '', sp, id);
         return;
       }
@@ -1206,8 +1319,6 @@
     if (eleven) {
       const k = $('#set-eleven-key'), key = (S.settings.apiKeys || {}).elevenlabs || '';
       if (k.value !== key && document.activeElement !== k) k.value = key;
-      const vi = $('#set-eleven-voice');
-      if (document.activeElement !== vi) vi.value = v.elevenVoice;
       refreshUsage();
     }
     $('#voice-note').textContent = eleven
@@ -1217,6 +1328,7 @@
     $('#voice-pick-field').hidden = eleven || !ok;
     $('#pitch-field').hidden = eleven;
     $('#set-rate').value = v.rate; $('#set-rate-v').textContent = Number(v.rate).toFixed(2) + '×';
+    renderCast(v, eleven, ok);
     if (!ok) return;
     $('#set-pitch').value = v.pitch; $('#set-pitch-v').textContent = Number(v.pitch).toFixed(2);
     const lang = (navigator.language || 'en').slice(0, 2).toLowerCase();
@@ -1227,6 +1339,26 @@
     $('#voice-list').innerHTML = row('', 'Device default', 'Whatever your device picks') +
       (voices.length ? voices.map(x => row(x.voiceURI, x.name, (x.lang || '') + (x.localService === false ? ' · online' : '') + (x.default ? ' · default' : ''))).join('')
         : '<p class="note" style="padding:8px 12px;margin:0">No voices found yet. Your device may still be loading them.</p>');
+  }
+
+  // Settings → Character voices: one row per role, a voice picker for the chosen engine, and Preview.
+  function renderCast(v, eleven, ok) {
+    const list = $('#cast-list');
+    $('#cast-field').hidden = !eleven && !ok;
+    if (list.contains(document.activeElement) && document.activeElement.matches('input')) return;
+    const voices = ok ? Voice.list() : [];
+    const cast = v.cast || {};
+    list.innerHTML = castRoles().map(([role, name, sub]) => {
+      let pick;
+      if (eleven) {
+        const val = (cast[role] && cast[role].eleven) || (role === 'narrator' ? v.elevenVoice || ELEVEN_VOICE : CAST_VOICES[role]);
+        pick = `<input type="text" data-cast-eleven="${role}" value="${esc(val)}" autocomplete="off" spellcheck="false" aria-label="${esc(name)} voice ID">`;
+      } else {
+        const cur = role === 'narrator' ? v.uri : (cast[role] && cast[role].uri) || '';
+        pick = `<select data-cast-uri="${role}" aria-label="${esc(name)} voice"><option value="">${role === 'narrator' ? 'Device default' : 'Narrator\u2019s voice, ' + (role === 'female' || (Voices.CAST.find(c => c.id === role) || {}).g === 'f' ? 'higher' : 'lower')}</option>${voices.map(x => `<option value="${esc(x.voiceURI)}"${x.voiceURI === cur ? ' selected' : ''}>${esc(x.name)} (${esc(x.lang || '')})</option>`).join('')}</select>`;
+      }
+      return `<div class="cast-row" data-role="${role}"><div class="cast-who"><b>${esc(name)}</b><small>${esc(sub)}</small></div>${pick}<button class="btn ghost small" type="button" data-cast-preview="${role}" data-idle="Preview"><span>Preview</span></button></div>`;
+    }).join('');
   }
 
   async function refreshUsage(force) {
@@ -1265,11 +1397,26 @@
       clearTimeout(usageTimer); usageTimer = setTimeout(() => refreshUsage(true), 700);
     });
     $('#eleven-eye').addEventListener('click', () => { const k = $('#set-eleven-key'); k.type = k.type === 'password' ? 'text' : 'password'; });
-    $('#set-eleven-voice').addEventListener('input', e => { voice().elevenVoice = e.target.value.trim() || ELEVEN_VOICE; save('settings'); });
-    $('#set-eleven-voice').addEventListener('blur', e => { if (!e.target.value.trim()) e.target.value = ELEVEN_VOICE; });
-    $('#eleven-preview').addEventListener('click', e => {
-      const b = e.currentTarget;
-      if (b.classList.contains('speaking')) Voice.stop(); else Voice.speakEleven(PREVIEW_TEXT, b, '', $('#set-eleven-voice').value.trim() || ELEVEN_VOICE);
+    const castSet = (role, k, val) => { const c = voice().cast = { ...(voice().cast || {}) }; c[role] = { ...(c[role] || {}), [k]: val }; if (!val) delete c[role][k]; };
+    $('#cast-list').addEventListener('input', e => {
+      const t = e.target;
+      if (t.dataset.castEleven) { castSet(t.dataset.castEleven, 'eleven', t.value.trim()); save('settings'); }
+    });
+    $('#cast-list').addEventListener('focusout', e => {
+      const t = e.target, role = t.dataset && t.dataset.castEleven;
+      if (role && !t.value.trim()) t.value = role === 'narrator' ? voice().elevenVoice || ELEVEN_VOICE : CAST_VOICES[role];
+    });
+    $('#cast-list').addEventListener('change', e => {
+      const t = e.target, role = t.dataset.castUri;
+      if (!role) return;
+      if (role === 'narrator') { voice().uri = t.value; save('settings', 0); renderVoices(); }
+      else { castSet(role, 'uri', t.value); save('settings', 0); }
+    });
+    $('#cast-list').addEventListener('click', e => {
+      const b = e.target.closest('[data-cast-preview]');
+      if (!b) return;
+      if (b.classList.contains('speaking')) Voice.stop();
+      else Voice.speakPlan([{ text: PREVIEW_TEXT, role: b.dataset.castPreview }], b, '');
     });
     $('#set-rate').addEventListener('input', e => { voice().rate = Number(e.target.value); $('#set-rate-v').textContent = voice().rate.toFixed(2) + '×'; save('settings'); });
     $('#set-pitch').addEventListener('input', e => { voice().pitch = Number(e.target.value); $('#set-pitch-v').textContent = voice().pitch.toFixed(2); save('settings'); });

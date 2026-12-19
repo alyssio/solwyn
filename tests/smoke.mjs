@@ -86,7 +86,7 @@ try {
       w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); new Uint8Array(b, 44).fill(128);
       return new Response(b, { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
     };
-    HTMLMediaElement.prototype.play = function () { window.__plays.push({ src: this.src, rate: this.playbackRate }); return Promise.resolve(); };
+    HTMLMediaElement.prototype.play = function () { const src = this.src; window.__plays.push({ src, rate: this.playbackRate }); setTimeout(() => { if (this.src === src) this.dispatchEvent(new Event('ended')); }, 15); return Promise.resolve(); };
     HTMLMediaElement.prototype.pause = function () {};` });
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
@@ -129,6 +129,7 @@ try {
   const p1 = await evaluate(`return SOLWYN_DEBUG.lastPrompt.messages[0].content`);
   check('prompt has world bible with edits', p1.includes('WORLD BIBLE') && p1.includes('Lantern Bay') && p1.includes('moon is always full'));
   check('prompt has never-allowed list', p1.includes('NEVER ALLOWED'));
+  check('narrator told to tag every spoken line, reminded each turn', p1.includes('SPEAKER TAGS') && p1.includes('[[V: id]]') && p1.includes('orlova = Nadia Orlova') && (await evaluate(`return SOLWYN_DEBUG.lastPrompt.messages.at(-1).content`)).includes('Reminder: put [[V: id]]'));
   check('narrator told to use American English spelling', p1.includes('American English spelling'));
   check('snow sits behind the story text', await evaluate(`return getComputedStyle(document.querySelector('.snow')).zIndex === '0' && getComputedStyle(document.querySelector('#app')).zIndex === '2' && getComputedStyle(document.querySelector('#feed')).transform !== 'none'`));
   check('prompt has only the current chapter', p1.includes("The Sovereign's Report") && !p1.includes('A cable car stops dead'));
@@ -208,7 +209,7 @@ try {
   await evaluate(`window.__spoken = []; document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
   await sleep(200);
   check('Listen reads the whole response aloud', await evaluate(`const m = document.querySelector('#feed .msg.narr'), b = m.querySelector('[data-speak]');
-    const said = window.__spoken.map(x => x.text).join(' ').replace(/\\s+/g, ' ').trim(), text = m.querySelector('.narr-text').innerText.replace(/\\s+/g, ' ').trim();
+    const said = window.__spoken.map(x => x.text).join(' ').replace(/[^\\p{L}\\p{N}]+/gu, ''), text = m.querySelector('.narr-text').innerText.replace(/[^\\p{L}\\p{N}]+/gu, '');
     return said === text && b.classList.contains('speaking') && b.textContent.includes('Stop')`));
   await evaluate(`window.__cancels = 0; document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
   check('tapping again stops it', await evaluate(`const b = document.querySelector('#feed .msg.narr [data-speak]'); return window.__cancels > 0 && !b.classList.contains('speaking') && b.textContent.includes('Listen')`));
@@ -233,7 +234,7 @@ try {
   await sleep(500);
   await evaluate(`window.__spoken = []; document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
   await sleep(200);
-  check('reading uses the chosen voice', await evaluate(`return window.__spoken.length > 0 && window.__spoken.every(x => x.voice === 'test-b' && x.rate === 1.5)`));
+  check('reading uses the chosen voice', await evaluate(`const s = window.__spoken.filter(x => x.text.trim()); return s.length > 0 && s.every(x => x.voice === 'test-b' && x.rate === 1.5)`));
   await evaluate(`document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
 
   // ElevenLabs read-aloud
@@ -241,7 +242,8 @@ try {
   await sleep(400);
   await evaluate(`document.querySelector('[data-engine=eleven]').click()`);
   await sleep(200);
-  check('ElevenLabs option with voice ID pre-filled', await evaluate(`return !document.querySelector('#eleven-fields').hidden && document.querySelector('#set-eleven-voice').value === 'T2sZgOl8ol4kf4u6yM2z' && document.querySelector('#voice-pick-field').hidden`));
+  check('ElevenLabs option with voice IDs pre-filled', await evaluate(`return !document.querySelector('#eleven-fields').hidden && document.querySelector('[data-cast-eleven=narrator]').value === 'T2sZgOl8ol4kf4u6yM2z' && document.querySelector('[data-cast-eleven=orlova]').value === 'irzJNDCo2SzXrIpo6Yd6' && document.querySelector('#voice-pick-field').hidden`));
+  check('Character voices list: narrator, 16 major characters, two defaults, each with Preview', await evaluate(`const rows = [...document.querySelectorAll('#cast-list .cast-row')]; return rows.length === 19 && rows.every(r => r.querySelector('[data-cast-preview]') && r.querySelector('input')) && rows[0].dataset.role === 'narrator' && rows.at(-2).dataset.role === 'male' && rows.at(-1).dataset.role === 'female' && document.querySelector('#cast-list').textContent.includes('Second Hand')`));
   await evaluate(`const k = document.querySelector('#set-eleven-key'); k.value = 'test-key'; k.dispatchEvent(new Event('input', { bubbles: true }));`);
   await sleep(1400);
   check('shows characters left on the plan', await evaluate(`return document.querySelector('#eleven-usage').textContent.includes('8,766 of 10,000 characters left')`));
@@ -249,9 +251,28 @@ try {
   await sleep(400);
   await evaluate(`window.__el.calls = []; window.__plays = []; window.__spoken = []; document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
   await sleep(500);
-  check('Listen uses ElevenLabs Flash v2.5 with the chosen voice', await evaluate(`const c = window.__el.calls.filter(x => x.url.includes('text-to-speech')); const text = document.querySelector('#feed .msg.narr .narr-text').innerText.trim();
-    return c.length === 1 && c[0].url.includes('/text-to-speech/T2sZgOl8ol4kf4u6yM2z') && c[0].body.model_id === 'eleven_flash_v2_5' && c[0].body.text.replace(/\\s+/g, ' ') === text.replace(/\\s+/g, ' ') && window.__plays.some(p => p.src.startsWith('blob:')) && window.__spoken.every(x => !x.text.trim())`));
+  check('Listen uses ElevenLabs Flash v2.5, narration in the narrator voice', await evaluate(`const c = window.__el.calls.filter(x => x.url.includes('text-to-speech')); const text = document.querySelector('#feed .msg.narr .narr-text').innerText;
+    return c.length >= 1 && c.every(x => x.body.model_id === 'eleven_flash_v2_5') && c[0].url.includes('/text-to-speech/T2sZgOl8ol4kf4u6yM2z') && c.map(x => x.body.text).join('').replace(/[^\\p{L}\\p{N}]+/gu, '') === text.replace(/[^\\p{L}\\p{N}]+/gu, '') && window.__plays.some(p => p.src.startsWith('blob:')) && window.__spoken.every(x => !x.text.trim())`));
   await evaluate(`document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
+  // A reply with narration plus two different speakers
+  await evaluate(`document.querySelector('#btn-act').click(); const t = document.querySelector('#god-input'); t.value = 'Let Orlova and Brandt talk about the sign.'; document.querySelector('#btn-send').click();`);
+  await waitFor(`!document.querySelector('#screen-play.busy') && SOLWYN.S.campaign.log.at(-1).role === 'narrator' && SOLWYN.S.campaign.log.at(-1).text.includes('[[V: brandt]]')`);
+  await sleep(300);
+  check('speaker tags never show on screen or in Copy', await evaluate(`const m = [...document.querySelectorAll('#feed .msg.narr')].at(-1), t = m.querySelector('.narr-text').innerText; return !/\\[\\[|V:/.test(t) && t.includes('You felt that too')`));
+  await evaluate(`window.__el.calls = []; window.__plays = []; [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-1).click();`, true);
+  await waitFor(`!document.querySelector('#feed .msg.narr:last-of-type [data-speak].speaking') && window.__el.calls.length > 3`, 8000);
+  await sleep(600);
+  const said = await evaluate(`return window.__el.calls.filter(x => x.url.includes('text-to-speech')).map(x => [x.url.split('/text-to-speech/')[1].split('?')[0], x.body.text])`);
+  const has = (vid, txt) => said.some(([v, t]) => v === vid && t.includes(txt));
+  check('narration + two speakers: each line in its own ElevenLabs voice', has('irzJNDCo2SzXrIpo6Yd6', 'You felt that too') && has('V2bPluzT7MuirpucVAKH', 'Everyone in the Spire felt it') && has('V2bPluzT7MuirpucVAKH', 'Even the snow stopped to listen') && has('T2sZgOl8ol4kf4u6yM2z', 'Orlova turns from the window') && has('T2sZgOl8ol4kf4u6yM2z', 'Brandt says')
+    && !said.some(([v, t]) => v !== 'irzJNDCo2SzXrIpo6Yd6' && t.includes('You felt that too')) && !said.some(([v, t]) => v !== 'T2sZgOl8ol4kf4u6yM2z' && /Orlova turns|she says|Brandt says/.test(t)));
+  check('every clip played in order', await evaluate(`return window.__plays.filter(p => p.src.startsWith('blob:')).length >= ${said.length}`));
+  check('AI speaker check only on replies with unclear lines', await evaluate(`return SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').every(e => (Voices.resolve(e.text, SOLWYN.S.world).unsure.length > 0) === !!e.speakerCheck)`));
+  await evaluate(`SOLWYN.S.settings.voice.engine = 'browser'; window.__spoken = []; [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-1).click();`, true);
+  await sleep(400);
+  check('narration + two speakers with built-in voices (distinct pitch per speaker)', await evaluate(`const s = window.__spoken, o = s.find(x => x.text.includes('You felt that too')), b = s.find(x => x.text.includes('Everyone in the Spire')), n = s.find(x => x.text.includes('Orlova turns'));
+    return !!(o && b && n) && o.pitch > n.pitch && b.pitch < n.pitch`));
+  await evaluate(`[...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-1).click(); SOLWYN.S.settings.voice.engine = 'eleven';`, true);
   await sleep(900);
   await send('Page.reload');
   await waitFor(`document.body.classList.contains('ready')`);
@@ -261,13 +282,13 @@ try {
   await sleep(500);
   check('replaying a reply uses the saved audio (no new charge)', await evaluate(`return window.__el.calls.filter(x => x.url.includes('text-to-speech')).length === 0 && window.__plays.some(p => p.src.startsWith('blob:'))`));
   await evaluate(`document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
-  await evaluate(`window.__el.mode = 'quota'; window.__spoken = []; [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-1).click();`, true);
+  await evaluate(`window.__el.mode = 'quota'; window.__spoken = []; [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-2).click();`, true);
   await sleep(600);
   check('out of credits falls back to the built-in voice with a note', await evaluate(`return window.__spoken.some(x => x.text.trim().length > 20) && [...document.querySelectorAll('.toast')].some(t => /ElevenLabs: out of credits. Using the built-in voice/.test(t.textContent))`));
-  await evaluate(`[...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-1).click(); SOLWYN.S.settings.apiKeys.elevenlabs = ''; window.__spoken = []; [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-1).click();`, true);
+  await evaluate(`{ const b = [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-2); if (b.classList.contains('speaking')) b.click(); } SOLWYN.S.settings.apiKeys.elevenlabs = ''; window.__spoken = []; [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-2).click();`, true);
   await sleep(400);
   check('no key falls back to the built-in voice with a note', await evaluate(`return window.__spoken.some(x => x.text.trim().length > 20) && [...document.querySelectorAll('.toast')].some(t => /ElevenLabs: no API key yet/.test(t.textContent))`));
-  await evaluate(`[...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-1).click(); SOLWYN.S.settings.apiKeys.elevenlabs = 'test-key';`, true);
+  await evaluate(`{ const b = [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-2); if (b.classList.contains('speaking')) b.click(); } SOLWYN.S.settings.apiKeys.elevenlabs = 'test-key';`, true);
   check('ElevenLabs key goes only to ElevenLabs and stays out of the saved voice settings', await evaluate(`return window.__el.calls.every(c => c.url.startsWith('https://api.elevenlabs.io/')) && !JSON.stringify(SOLWYN.S.settings.voice).includes('test-key') && SOLWYN.S.settings.apiKeys.elevenlabs === 'test-key'`));
   await evaluate(`SOLWYN.S.settings.voice.engine = 'browser'`);
 

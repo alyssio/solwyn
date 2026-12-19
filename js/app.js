@@ -454,6 +454,7 @@
   /* ================= Read aloud (built-in Web Speech API, or ElevenLabs) ================= */
   const ELEVEN_VOICE = 'T2sZgOl8ol4kf4u6yM2z';
   const ELEVEN_MODEL = 'eleven_flash_v2_5';   // ElevenLabs' fastest model, half the price per character
+  const ELEVEN_STABILITY = 0.65;              // steadier delivery: fewer stretched sounds and rushed words
   // Default ElevenLabs voices, picked from the voice library to match each character's profile.
   const CAST_VOICES = {
     narrator: ELEVEN_VOICE,
@@ -485,7 +486,8 @@
   const Voice = (() => {
     const synth = () => window.speechSynthesis;
     const supported = () => !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
-    const opts = () => ({ uri: '', rate: 1, pitch: 1, engine: 'browser', elevenVoice: ELEVEN_VOICE, cast: {}, ...(S.settings.voice || {}) });
+    const opts = () => ({ uri: '', rate: 1, pitch: 1, engine: 'browser', elevenVoice: ELEVEN_VOICE, stability: ELEVEN_STABILITY, cast: {}, ...(S.settings.voice || {}) });
+    const stability = () => { const v = Number(opts().stability); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : ELEVEN_STABILITY; };
     const castOf = role => (opts().cast || {})[role] || {};
     const roleGender = role => role === 'female' ? 'f' : role === 'male' ? 'm' : ((Voices.CAST.find(c => c.id === role) || {}).g || '');
     // Built-in voice for a role: its own pick, else the narrator's voice, a little higher or lower.
@@ -614,8 +616,20 @@
       try { const u = new window.SpeechSynthesisUtterance(' '); u.volume = 0; synth().speak(u); } catch {}
     }
     const hash = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
-    const cacheKey = (text, vid) => 'tts:' + hash(vid + '|' + ELEVEN_MODEL + '|' + text) + '.' + text.length.toString(36);
+    const cacheKey = (text, vid, stab) => 'tts:' + hash(vid + '|' + ELEVEN_MODEL + '|s' + stab + '|' + text) + '.' + text.length.toString(36);
     const mem = new Map();
+    // One time: drop audio saved before the stability setting existed, so it is made again.
+    (async () => {
+      const flag = CFG.dbName + ':tts-cleared-v2';
+      if (localStorage.getItem(flag)) return;
+      try {
+        const idx = (await Store.get('ttsIndex')) || [];
+        const out = { ttsIndex: [] };
+        idx.forEach(k => { out[k] = null; });
+        await Store.setMany(out);
+        localStorage.setItem(flag, '1');
+      } catch {}
+    })();
     async function cached(k) {
       if (mem.has(k)) return mem.get(k);
       try { const v = await Store.get(k); if (v instanceof ArrayBuffer && v.byteLength) { mem.set(k, v); return v; } } catch {}
@@ -643,7 +657,8 @@
       return (m || 'error ' + res.status).slice(0, 160);
     }
     async function elevenAudio(text, vid, key) {
-      const k = cacheKey(text, vid);
+      const stab = stability();
+      const k = cacheKey(text, vid, stab);
       const hit = await cached(k);
       if (hit) return hit;
       let res;
@@ -651,7 +666,7 @@
         res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(vid) + '?output_format=mp3_44100_64', {
           method: 'POST',
           headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
-          body: JSON.stringify({ text, model_id: ELEVEN_MODEL }),
+          body: JSON.stringify({ text, model_id: ELEVEN_MODEL, voice_settings: { stability: stab } }),
         });
       } catch { throw new Error('could not reach ElevenLabs'); }
       if (!res.ok) throw new Error(await elevenProblem(res));
@@ -1320,6 +1335,8 @@
       const k = $('#set-eleven-key'), key = (S.settings.apiKeys || {}).elevenlabs || '';
       if (k.value !== key && document.activeElement !== k) k.value = key;
       refreshUsage();
+      const st = v.stability ?? ELEVEN_STABILITY;
+      $('#set-stability').value = st; $('#set-stability-v').textContent = Number(st).toFixed(2);
     }
     $('#voice-note').textContent = eleven
       ? 'Tap Listen under any reply to hear it. Each reply\u2019s audio is saved after its first play, so replaying it costs nothing.'
@@ -1396,6 +1413,7 @@
       s().apiKeys.elevenlabs = e.target.value.trim(); save('settings');
       clearTimeout(usageTimer); usageTimer = setTimeout(() => refreshUsage(true), 700);
     });
+    $('#set-stability').addEventListener('input', e => { voice().stability = Number(e.target.value); $('#set-stability-v').textContent = voice().stability.toFixed(2); save('settings'); });
     $('#eleven-eye').addEventListener('click', () => { const k = $('#set-eleven-key'); k.type = k.type === 'password' ? 'text' : 'password'; });
     const castSet = (role, k, val) => { const c = voice().cast = { ...(voice().cast || {}) }; c[role] = { ...(c[role] || {}), [k]: val }; if (!val) delete c[role][k]; };
     $('#cast-list').addEventListener('input', e => {

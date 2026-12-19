@@ -82,6 +82,7 @@
     go(['home', 'play', 'world', 'story', 'settings'].includes(start) ? start : 'home', true);
     document.body.classList.add('ready');
     if (loreUpdated) toast('Lore updated', 'success');
+    Voice.forget(REPLACED_VOICES, CFG.dbName + ':tts-forget-v4');
   }
 
   /* When the built-in lore (js/sample.js) has changed since this game last synced,
@@ -461,17 +462,17 @@
     sovereign: '4qGY1svUBZLI7l8Ei9WW',   // Eliza: elegant, graceful, never rushed
     brandt: 'V2bPluzT7MuirpucVAKH',      // Bill Adams: deep, wise, calm and commanding
     orlova: 'Te3lE8ImQx0Z8EfP7o5b',      // Jane Reader: confident, cosmopolitan, elegant
-    dahl: 'WtFpVTQlSmPhgfIPa9QC',        // Mario: dry, crisp, controlled
+    dahl: 'e5WNhrdI30aXpS2RSGm1',        // Ian Cartwell: smooth, crisp, suspenseful
     voss: 'qSeXEcewz7tA0Q0qk9fH',        // Victoria: warm, relatable
     marsh: 'mkZwO4JCm0yEo6WmjZjA',       // Robert Forrest: speaks with passion
     novak: 'OtHu0lbpdNTqJVqaxDtR',       // Maven: low, controlled, measured
     weiss: '63HwSGwGI716FVqV1q2K',       // Connery: tense, nervy
-    ellis: 'QzgYVYSNBgksoEWDkpKt',       // Amanda Beans: dry wit, a little vulnerable
+    ellis: 'QgAHZCKeKxsZTcp84rgh',       // Hollie Sue: expressive, warm, witty
     hale: 'TWUKKXAylkYxxlPe4gx0',        // Armando: young, realistic, slightly hoarse
-    vega: 'RdxFXB4xnfjN5mIkMJKp',        // Suze: warm, vivacious
-    raman: 'u74c2nEBhaSThKmcGmib',       // Gwendolyn Hart: warm, grounded authority
+    vega: 'T720RsqorTx4ZZWohrNN',        // Katie: authentic, expressive, natural
+    raman: 'ogwqBH5bbF03DSbNiRNN',       // Savvy: warm, grounded, never performed
     haddad: 'kqVT88a5QfII1HNAEPTJ',      // Declan Sage: deep, measured, gravitas
-    tanaka: 'VrUPKj92idNr4XrmO032',      // Hailey: soft, calm, thoughtful
+    tanaka: 'w2CTE3MYza6FgBnETYNT',      // Kimberly: warm, calm, clear
     hoffmann: 'wa4sQVgbDDzUDEzJwch3',    // Eryn: strong, commanding
     whitaker: 'VU16byTywsWv5JpI8rbc',    // Ash: magnetic, hard to read
     male: 'iP95p4xoKVk53GoZ742B',        // Chris: natural, down to earth
@@ -630,6 +631,21 @@
         localStorage.setItem(flag, '1');
       } catch {}
     })();
+    // One time: drop the saved audio of characters whose default voice changed (the rest stays).
+    async function forget(oldVoices, flag) {
+      if (localStorage.getItem(flag)) return;
+      try {
+        const stab = stability(), drop = new Set();
+        const texts = role => [PREVIEW_TEXT, ...S.campaign.log.filter(e => e.role === 'narrator' && e.text).flatMap(e => Voices.readingPlan(Speakers.local(e), S.world).filter(u => u.role === role).map(u => u.text))];
+        Object.entries(oldVoices).forEach(([role, vids]) => texts(role).forEach(t => vids.forEach(v => drop.add(cacheKey(t, v, stab)))));
+        const idx = (await Store.get('ttsIndex')) || [];
+        const gone = idx.filter(k => drop.has(k));
+        const out = { ttsIndex: idx.filter(k => !drop.has(k)) };
+        gone.forEach(k => { out[k] = null; mem.delete(k); });
+        await Store.setMany(out);
+        localStorage.setItem(flag, '1');
+      } catch {}
+    }
     async function cached(k) {
       if (mem.has(k)) return mem.get(k);
       try { const v = await Store.get(k); if (v instanceof ArrayBuffer && v.byteLength) { mem.set(k, v); return v; } } catch {}
@@ -733,11 +749,14 @@
       } catch { usageMsg = 'Characters left: could not reach ElevenLabs.'; }
       return usageMsg;
     }
-    return { supported, list, speak, speakPlan, speakEntry, stop, remark, isCurrent, usage, elevenFor };
+    return { supported, list, speak, speakPlan, speakEntry, stop, remark, isCurrent, usage, elevenFor, forget };
   })();
 
   /* Who speaks each line of a reply (see js/voices.js). Lines the page cannot confirm get one
      small AI check, only when needed; its answer is saved with the reply. */
+  // Default voices replaced since saved audio was made: [role]: old voice IDs.
+  const REPLACED_VOICES = { dahl: ['WtFpVTQlSmPhgfIPa9QC'], ellis: ['QzgYVYSNBgksoEWDkpKt'], vega: ['RdxFXB4xnfjN5mIkMJKp'], raman: ['u74c2nEBhaSThKmcGmib'], tanaka: ['VrUPKj92idNr4XrmO032'] };
+
   const Speakers = (() => {
     const pending = new Map();
     const sig = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36) + '.' + t.length; };

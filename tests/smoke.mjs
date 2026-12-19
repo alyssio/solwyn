@@ -282,6 +282,7 @@ try {
   await sleep(400);
   await evaluate(`window.__el.calls = []; window.__plays = []; document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
   await sleep(500);
+  check('saved audio of the five re-voiced characters was cleared once', await evaluate(`return localStorage.getItem('solwyn:tts-forget-v4') === '1'`));
   check('audio saved before the stability setting was cleared once', await evaluate(`return localStorage.getItem('solwyn:tts-cleared-v3') === '1'`));
   check('replaying a reply uses the saved audio (no new charge)', await evaluate(`return window.__el.calls.filter(x => x.url.includes('text-to-speech')).length === 0 && window.__plays.some(p => p.src.startsWith('blob:'))`));
   await evaluate(`document.querySelector('#feed .msg.narr [data-speak]').click();`, true);

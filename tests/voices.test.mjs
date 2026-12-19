@@ -182,9 +182,12 @@ const glowCases = [
   ['tag with nobody speaking', 'The Spire is quiet. Snow settles on the Crown Hall roof, and the city prays.\n\n[[AWAIT: ellis]]', false],
   ['tag naming someone who never speaks', '[[V: brandt]]"The patrols are set for the festival."\n\n[[AWAIT: orlova]]', false],
   ['characters discuss the One Above among themselves', '[[V: orlova]]"Do you think the One Above is watching?"\n\n[[V: brandt]]"I think the One Above has better things to do than watch you read letters."', false],
-  ['a prayer addressed to the One Above, waiting', 'Ellis kneels alone in the empty hall.\n\n[[V: ellis]]"One Above, if you can hear me, tell me what to do."\n\n[[AWAIT: ellis]]', true],
-  ['a report to the One Above', '[[V: brandt]]"One Above. The eastern cable has failed. What are your orders?"\n\n[[AWAIT: brandt]]', true],
-  ['a plea from an unnamed woman', 'A woman steps out of the crowd. [[V: female]]"Please, One Above. My son is still on the bridge."\n\n[[AWAIT: female]]', true],
+  ['a prayer addressed to the One Above, waiting', 'Ellis kneels alone in the empty hall.\n\n[[V: ellis]]"One Above, if you can hear me, tell me what to do."\n\n[[AWAIT: ellis | prayer]]', true],
+  ['a report to the One Above', '[[V: brandt]]"One Above. The eastern cable has failed. What are your orders?"\n\n[[AWAIT: brandt | speak]]', true],
+  ['a plea from an unnamed woman', 'A woman steps out of the crowd. [[V: female]]"Please, One Above. My son is still on the bridge."\n\n[[AWAIT: female | bless]]', true],
+  ['Mara rehearsal, old-style [[AWAIT: ellis]] with no actions', rehearsal + '\n\n[[AWAIT: ellis]]', false],
+  ['old-style tag on a real prayer still needs actions', 'Ellis kneels.\n\n[[V: ellis]]"One Above, tell me what to do."\n\n[[AWAIT: ellis]]', false],
+  ['tag with unknown actions only', '[[V: brandt]]"One Above, what now?"\n\n[[AWAIT: brandt | dance]]', false],
 ];
 for (const [name, text, want] of glowCases) report(glow(text) === want, 'Act glow: ' + name, glow(text), want);
 // The chips that fit the moment ride on the same tag.
@@ -200,6 +203,7 @@ const fitCases = [
   ['passing mention with a stray fits tag -> no chips', 'The city prays to the One Above before the festival.\n\n[[AWAIT: ellis | prayer]]', ''],
 ];
 for (const [name, text, want] of fitCases) report(fitsOf(text) === want, 'Act chips: ' + name, fitsOf(text), want);
+report(M.awaitOf(rehearsal, world).awaiting === false && M.awaitOf(rehearsal + '\n\n[[AWAIT]]', world).awaiting === false, 'glow is read from the reply text alone', '', '');
 report(glow('[[V: sovereign]]"One Above. I await your word."\n\n[[AWAIT: sovereign | speak]]') === true, 'Act glow still works with fits in the tag', '', '');
 
 report(/\[\[AWAIT: id \| fits\]\]\s+ONLY when/.test(M.narratorRules ? M.narratorRules({ world, settings: {} }) : fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8')), 'narrator rule asks for [[AWAIT: id]] only on direct address', '', '');

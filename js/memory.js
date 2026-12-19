@@ -86,23 +86,31 @@ window.Memory = (() => {
     return out.slice(0, 2);
   }
 
+  /** Is someone in this reply waiting for the god? Read only from the reply's own [[AWAIT: id | fits]] tag:
+   *  it must name a speaker who really speaks in the reply and at least one god action that fits.
+   *  Older tags ([[AWAIT]] or [[AWAIT: id]] with no actions) never count, and nothing is guessed from words. */
+  function awaitOf(text, world) {
+    for (const { name, arg } of parseTags(text)) {
+      if (name !== 'AWAIT') continue;
+      const [id = '', fits = ''] = arg.split('|').map(x => x.trim());
+      const list = actionFits(fits);
+      if (id && list.length && (!window.Voices || window.Voices.awaitHolds(text, id, world))) return { awaiting: true, fits: list };
+    }
+    return { awaiting: false, fits: [] };
+  }
+
   /** Apply a narrator reply's tags to the campaign. Returns a list of what changed. */
   function applyTags(state, text, thread) {
     const c = state.campaign, tr = c.tracker;
     const changes = [];
     let beatDone = false;
     const where = thread ? thread.title : '';
-    c.awaiting = false;   // set again below if someone is waiting for the god's answer
-    c.awaitFit = [];      // which god actions fit that moment (at most two)
+    const wait = awaitOf(text, state.world);
+    c.awaiting = wait.awaiting;   // someone is waiting for the god's answer
+    c.awaitFit = wait.fits;       // which god actions fit that moment (at most two)
     for (const { name, arg } of parseTags(text)) {
       switch (name) {
         case 'BEAT': beatDone = true; break;
-        // Only when the named character really speaks in this reply (a bare [[AWAIT]] no longer counts).
-        case 'AWAIT': {
-          const [id, fits = ''] = arg.split('|').map(x => x.trim());
-          if (id && (!window.Voices || window.Voices.awaitHolds(text, id, state.world))) { c.awaiting = true; c.awaitFit = actionFits(fits); }
-          break;
-        }
         case 'HINT': {
           const id = arg.split(/[\s|,]/)[0];
           const allowed = thread && (thread.obj.hints || []).some(h => h.id === id);
@@ -232,7 +240,7 @@ BOOKKEEPING TAGS (put them on their own lines at the very end; they are hidden f
 [[FAITH: +3 | reason]] or [[FAITH: -5 | reason]]  how the people's faith in the god shifts (-10..+10)
 [[MOOD: a few words]]  how the people feel about their god now
 [[WEATHER: words]]  if the weather changes
-[[AWAIT: id | fits]]  ONLY when a character in this reply speaks directly TO the god (a prayer, a question, a report or a plea addressed to the One Above) and is now waiting for the god's answer. id = that character's speaker id (see SPEAKER TAGS). fits = the one or two god actions that best fit the moment, best first, from: speak, prayer, bless, punish, weather, free (prayer = answer a prayer; free = anything else). Examples: someone prays to the One Above -> [[AWAIT: ellis | prayer]]; the Sovereign reports and waits for a word -> [[AWAIT: sovereign | speak]]; someone asks for protection or good fortune -> [[AWAIT: female | bless, prayer]]. Never add it when characters only talk to each other, or when the god, prayers, blessings, offerings or the festival are just mentioned or performed in passing. When unsure, leave it out.${window.Voices ? '\n\n' + window.Voices.narratorRule() : ''}`;
+[[AWAIT: id | fits]]  ONLY when a character in this reply speaks directly TO the One Above (the god is the one being spoken to: a prayer, a question, a report or a plea addressed to the One Above) and then stops and waits for the god's answer. Both must be true. id = that character's speaker id (see SPEAKER TAGS). fits is required: the one or two god actions that best fit the moment, best first, from: speak, prayer, bless, punish, weather, free (prayer = answer a prayer; free = anything else). Examples: someone prays to the One Above -> [[AWAIT: ellis | prayer]]; the Sovereign reports and waits for a word -> [[AWAIT: sovereign | speak]]; someone asks for protection or good fortune -> [[AWAIT: female | bless, prayer]]. Never add it when characters only talk to each other or to a crowd, staff or audience; during rehearsals, ceremonies, services, sermons or festival preparations; for prayers or blessings recited as part of a scene, sung, quoted or muttered in passing; when the One Above is only mentioned or talked about; or when the scene moves on after the line. If the words are not spoken to the god, leave it out. When unsure, leave it out.${window.Voices ? '\n\n' + window.Voices.narratorRule() : ''}`;
   }
 
   function worldCore(world) {
@@ -357,7 +365,7 @@ ${bullet(world.never)}`;
       return t;
     };
 
-    const pendingMsg = godMessage(pending) + (window.Voices ? '\n\n(Reminder: put [[V: id]] right before the opening quote mark of every spoken line. No em dashes. Add [[AWAIT: id | fits]] only if a character is directly addressing the One Above and waiting for an answer.)' : '');
+    const pendingMsg = godMessage(pending) + (window.Voices ? '\n\n(Reminder: put [[V: id]] right before the opening quote mark of every spoken line. No em dashes. Add [[AWAIT: id | fits]] only if a character speaks directly TO the One Above and then waits for an answer from the god; never for rehearsals, ceremonies, or talk about the god.)' : '');
     used += pendingMsg.length;
     const rules = take('Narrator rules', narratorRules(state));
     const core = take('World bible', worldCore(state.world), budget * 0.35);
@@ -421,7 +429,7 @@ ${bullet(world.never)}`;
 
   return {
     newCampaign, chapterList, findChapter, findSide, currentThread, availableSides, beatsOf,
-    parseTags, visibleText, applyTags, autoMeet, lookupLore, buildPrompt, summaryMessages, transcript,
+    parseTags, visibleText, awaitOf, applyTags, autoMeet, lookupLore, buildPrompt, summaryMessages, transcript,
     ACTION_LABELS,
   };
 })();

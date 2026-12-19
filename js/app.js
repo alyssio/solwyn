@@ -417,9 +417,16 @@
 
   renderers.play = () => { repairPosition(); renderPlayHead(); renderFeed(); };
 
+  /** Who waits for the god is read from the latest reply's own tag every time, never from a saved flag
+   *  (flags saved by older versions could be stale). A god entry after the reply means it was answered. */
+  function waitState() {
+    const last = (S.campaign.log || []).at(-1);
+    return last && last.role === 'narrator' ? M.awaitOf(last.text, S.world) : { awaiting: false, fits: [] };
+  }
+
   function renderPlayHead() {
     const t = M.currentThread(S), c = S.campaign;
-    const waiting = !!c.awaiting, act = $('#btn-act');
+    const waiting = waitState().awaiting, act = $('#btn-act');
     act.classList.toggle('beckon', waiting);
     act.title = waiting ? 'Someone is waiting for your answer' : '';
     markFits();
@@ -999,7 +1006,7 @@
 
   // While someone waits for the god, the action chips that fit the moment glow too (at most two).
   function markFits() {
-    const c = S.campaign, fits = c.awaiting ? (c.awaitFit || []).slice(0, 2) : [];
+    const w = waitState(), fits = w.awaiting ? w.fits.slice(0, 2) : [];
     $$('#action-chips [data-mode]').forEach(b => b.classList.toggle('fit', fits.includes(b.dataset.mode)));
     if (fits.length && $('#act-panel').classList.contains('open')) showFits();
   }
@@ -1046,7 +1053,7 @@
     window.SOLWYN_DEBUG.lastPrompt = built;
 
     const thread = built.thread;
-    if (pending.kind === 'action' && c.awaiting) { c.awaiting = false; $('#btn-act').classList.remove('beckon'); }
+    if (pending.kind === 'action') { c.awaiting = false; $('#btn-act').classList.remove('beckon'); }
     if (pending.kind === 'action' || pending.kind === 'continue') clearFits();
     c.log.push(pending);
     c.turn++;

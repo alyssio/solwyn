@@ -151,7 +151,7 @@ try {
   check('lore lookup pulled in Theo Hale', await evaluate(`return SOLWYN_DEBUG.lastPrompt.lore.some(e => e.name === 'Theo Hale')`));
   check('tracker updated (faith, met)', await evaluate(`const t = SOLWYN.S.campaign.tracker; return t.faith > 10 && t.met.length > 0`));
   check('prompt stays within size limit', await evaluate(`const p = SOLWYN_DEBUG.lastPrompt; return p.total <= p.budget`));
-  check('scene with no one addressing the god: no Act or chip glow', await evaluate(`const st = SOLWYN.S, keep = JSON.stringify(st.campaign); Memory.applyTags(st, 'Mara Ellis claps twice.\\n\\n[[V: ellis]]"The choir sings the blessing of the One Above, then the lanterns go up."\\n\\nA stagehand mutters a prayer. [[V: male]]"May the One Above keep this rope in one piece."', null); SOLWYN.go('settings'); SOLWYN.go('play'); const ok = !SOLWYN.S.campaign.awaiting && !document.querySelector('#btn-act').classList.contains('beckon') && !document.querySelector('#action-chips .chip.fit'); st.campaign = JSON.parse(keep); SOLWYN.go('settings'); SOLWYN.go('play'); return ok`));
+  check('rehearsal scene with an old tag and a stale saved glow: no Act or chip glow', await evaluate(`const st = SOLWYN.S, keep = JSON.stringify(st.campaign); Memory.applyTags(st, 'Mara Ellis claps twice.\\n\\n[[V: ellis]]"The choir sings the blessing of the One Above, then the lanterns go up."\\n\\nA stagehand mutters a prayer. [[V: male]]"May the One Above keep this rope in one piece."', null); st.campaign.log.push({ id: 'n_mara', role: 'narrator', at: Date.now(), text: 'Mara Ellis claps twice. [[V: ellis]]"From the top, please."\\n\\n[[AWAIT]]' }); st.campaign.awaiting = true; st.campaign.awaitFit = ['prayer']; SOLWYN.go('settings'); SOLWYN.go('play'); const ok = !document.querySelector('#btn-act').classList.contains('beckon') && !document.querySelector('#action-chips .chip.fit'); st.campaign = JSON.parse(keep); SOLWYN.go('settings'); SOLWYN.go('play'); return ok`));
   // Act glows when a character speaks to the One Above and waits for an answer
   await evaluate(`document.querySelector('#btn-act').click(); const t = document.querySelector('#god-input'); t.value = 'Does anyone in the city speak to the One Above tonight?'; document.querySelector('#btn-send').click();`);
   await waitFor(`SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').length === 3 && !document.querySelector('#screen-play.busy')`);
@@ -159,7 +159,7 @@ try {
   check('prayer scene: only Answer a prayer glows', await evaluate(`return [...document.querySelectorAll('#action-chips .chip.fit')].map(b => b.dataset.mode).join() === 'prayer'`));
   {
     // A report from the Sovereign that waits for a word, where the best fits sit off-screen in the chip row.
-    const r = await evaluate(`const c = SOLWYN.S.campaign; c.awaitFit = ['weather', 'punish']; SOLWYN.go('settings'); SOLWYN.go('play');
+    const r = await evaluate(`const c = SOLWYN.S.campaign; const e = c.log.at(-1); e.text = e.text.replace(/\\[\\[AWAIT[^\\]]*\\]\\]/, '[[AWAIT: female | weather, punish]]'); SOLWYN.go('settings'); SOLWYN.go('play');
       const row = document.querySelector('#action-chips'); row.scrollLeft = 0;
       const w = row.querySelector('[data-mode=weather]'), off = w.getBoundingClientRect().right > row.getBoundingClientRect().right;
       document.querySelector('#btn-act').click(); return off;`);
@@ -175,7 +175,7 @@ try {
   await waitFor(`SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').length === 4 && !document.querySelector('#screen-play.busy')`);
   check('tags hidden from story text', await evaluate(`return !document.querySelector('#feed').textContent.includes('[[')`));
   {
-    const n = await evaluate(`const c = SOLWYN.S.campaign; c.awaiting = true; c.awaitFit = ['speak']; SOLWYN.go('settings'); SOLWYN.go('play'); const lit = !!document.querySelector('#action-chips .chip.fit'); document.querySelector('#btn-continue').click(); return lit && !document.querySelector('#action-chips .chip.fit') ? c.log.filter(e => e.role === 'narrator').length : -1`);
+    const n = await evaluate(`const c = SOLWYN.S.campaign; c.log.push({ id: 'n_wait', role: 'narrator', at: Date.now(), text: 'A woman looks up. [[V: female]]"One Above, are you there?"\\n\\n[[AWAIT: female | speak]]' }); SOLWYN.go('settings'); SOLWYN.go('play'); const lit = !!document.querySelector('#action-chips .chip.fit'); document.querySelector('#btn-continue').click(); return lit && !document.querySelector('#action-chips .chip.fit') ? c.log.filter(e => e.role === 'narrator').length : -1`);
     check('chip glow clears as soon as Continue is tapped', n > 0);
     await waitFor(`SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').length === ${n + 1} && !document.querySelector('#screen-play.busy')`);
   }

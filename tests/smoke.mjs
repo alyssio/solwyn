@@ -307,7 +307,7 @@ try {
   await waitFor(`window.__el.calls.length >= 12 && !document.querySelector('#feed .msg[data-id=n_switch] [data-speak]').classList.contains('speaking')`, 10000);
   const sw = await evaluate(`return window.__el.calls.filter(x => x.url.includes('text-to-speech')).map(x => [x.url.split('/text-to-speech/')[1].split('?')[0], x.body.text])`);
   const D = 'T2sZgOl8ol4kf4u6yM2z', OR = 'Te3lE8ImQx0Z8EfP7o5b', BR = 'V2bPluzT7MuirpucVAKH', WE = '63HwSGwGI716FVqV1q2K', DA = 'e5WNhrdI30aXpS2RSGm1';
-  const wantSw = [[OR, "I don't know,"], [D, 'Orlova says,'], [OR, "if that's wise."], [BR, 'Wise?'], [D, 'Brandt laughs.'], [BR, 'Nothing about this is wise.'], [WE, 'The cable—'], [OR, 'Is fine,'], [D, 'Orlova cuts in. She sets down her cup.'], [DA, 'Fine.'], [D, 'Dahl straightens his papers.'], [DA, 'Then we wait.']];
+  const wantSw = [[OR, "I don't know,"], [D, 'Orlova says,'], [OR, "if that's wise."], [BR, 'Wise?'], [D, 'Brandt laughs.'], [BR, 'Nothing about this is wise.'], [WE, 'The cable...'], [OR, 'Is fine,'], [D, 'Orlova cuts in. She sets down her cup.'], [DA, 'Fine.'], [D, 'Dahl straightens his papers.'], [DA, 'Then we wait.']];
   check('switching: each voice reads only its own quoted words, David reads the rest', JSON.stringify([...sw].sort()) === JSON.stringify([...wantSw].sort()));
   check('switching: every piece played, in order', await evaluate(`return window.__plays.filter(p => p.src.startsWith('blob:')).length === 12`));
   check('smooth handoff: trailing silence measured, words kept', await evaluate(`

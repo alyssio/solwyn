@@ -64,6 +64,7 @@ window.Memory = (() => {
   /** Text for display: complete tags removed, a trailing unfinished "[[" hidden. */
   function visibleText(text) {
     let t = String(text).replace(TAG_RE, '');
+    if (window.Voices) t = window.Voices.undash(t);
     const open = t.lastIndexOf('[[');
     if (open !== -1 && t.indexOf(']]', open) === -1) t = t.slice(0, open);
     if (/\[$/.test(t)) t = t.slice(0, -1);
@@ -83,7 +84,8 @@ window.Memory = (() => {
     for (const { name, arg } of parseTags(text)) {
       switch (name) {
         case 'BEAT': beatDone = true; break;
-        case 'AWAIT': c.awaiting = true; break;
+        // Only when the named character really speaks in this reply (a bare [[AWAIT]] no longer counts).
+        case 'AWAIT': if (arg && (!window.Voices || window.Voices.awaitHolds(text, arg, state.world))) c.awaiting = true; break;
         case 'HINT': {
           const id = arg.split(/[\s|,]/)[0];
           const allowed = thread && (thread.obj.hints || []).some(h => h.id === id);
@@ -196,6 +198,7 @@ HOW TO NARRATE
 - When the god acts, show how the city and its people react: believers, doubters, factions. Reactions must fit the world's rules, values and the people's current faith.
 - When told to continue, move the story forward on your own: follow characters, show the city's life, and work toward the CURRENT BEAT.
 - Always use American English spelling (neighbor, color, honor, center, gray, realize).
+- Never use em dashes (—) anywhere in the story, including dialogue. Use commas, periods, or ellipses (...) instead.
 - Stay strictly inside the WORLD BIBLE and the CHRONICLE. Facts in them are permanent. Dead characters stay dead. Never contradict an earlier event.
 
 PACING (very important)
@@ -212,7 +215,7 @@ BOOKKEEPING TAGS (put them on their own lines at the very end; they are hidden f
 [[FAITH: +3 | reason]] or [[FAITH: -5 | reason]]  how the people's faith in the god shifts (-10..+10)
 [[MOOD: a few words]]  how the people feel about their god now
 [[WEATHER: words]]  if the weather changes
-[[AWAIT]]  when a character speaks directly to the god and is now waiting for the god's answer${window.Voices ? '\n\n' + window.Voices.narratorRule() : ''}`;
+[[AWAIT: id]]  ONLY when a character in this reply speaks directly TO the god (a prayer, a question, a report or a plea addressed to the One Above) and is now waiting for the god's answer. id = that character's speaker id (see SPEAKER TAGS). Never add it when characters only talk to each other, or when the god, prayers, blessings, offerings or the festival are just mentioned or performed in passing. When unsure, leave it out.${window.Voices ? '\n\n' + window.Voices.narratorRule() : ''}`;
   }
 
   function worldCore(world) {
@@ -337,7 +340,7 @@ ${bullet(world.never)}`;
       return t;
     };
 
-    const pendingMsg = godMessage(pending) + (window.Voices ? '\n\n(Reminder: put [[V: id]] right before the opening quote mark of every spoken line.)' : '');
+    const pendingMsg = godMessage(pending) + (window.Voices ? '\n\n(Reminder: put [[V: id]] right before the opening quote mark of every spoken line. No em dashes. Add [[AWAIT: id]] only if a character is directly addressing the One Above and waiting for an answer.)' : '');
     used += pendingMsg.length;
     const rules = take('Narrator rules', narratorRules(state));
     const core = take('World bible', worldCore(state.world), budget * 0.35);

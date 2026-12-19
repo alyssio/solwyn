@@ -137,10 +137,10 @@ window.AI = (() => {
     if (c.beat) tags.push('[[BEAT]]');
     if (c.hintId) tags.push(`[[HINT: ${c.hintId}]]`);
     const asks = /One Above/i.test(((act && act.text) || '') + ' ' + (c.beat || ''));
-    if (asks) tags.push('[[AWAIT]]');
+    if (asks) tags.push('[[AWAIT: female]]');
     const talk = act && /\b(talk|speak|argue|discuss)/i.test(act.text || '');
     const p5 = talk ? '\n\nOrlova turns from the window of the Summit Chamber.\n\n[[V: orlova]]"You felt that too," she says.\n\n[[V: brandt]]"Everyone in the Spire felt it," Brandt says. "Even the snow stopped to listen."' : '';
-    const p4 = asks ? `\n\n${who} looks up at the sky. "If you are listening, please answer me."` : '';
+    const p4 = asks ? `\n\n${who} looks up at the sky. [[V: female]]"If you are listening, please answer me."` : '';
     return `${p1}\n\n${p2}${p5}\n\n${p3}${p4}\n\n${tags.join('\n')}`;
   }
 

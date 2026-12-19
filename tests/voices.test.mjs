@@ -131,9 +131,9 @@ const splits = [
   ['split line, untagged', '"I don\'t know," Orlova says, "if that\'s wise."',
     [['orlova', "I don't know,"], ['narrator', 'Orlova says,'], ['orlova', "if that's wise."]]],
   ['interrupted dialogue', '[[V: weiss]]"The cable—"\n\n[[V: orlova]]"Is fine," Orlova cuts in. She sets down her cup. [[V: orlova]]"Say it is fine, Anton."',
-    [['weiss', 'The cable—'], ['orlova', 'Is fine,'], ['narrator', 'Orlova cuts in. She sets down her cup.'], ['orlova', 'Say it is fine, Anton.']]],
+    [['weiss', 'The cable...'], ['orlova', 'Is fine,'], ['narrator', 'Orlova cuts in. She sets down her cup.'], ['orlova', 'Say it is fine, Anton.']]],
   ['interrupted mid-line in one paragraph', '[[V: weiss]]"The reports say—" [[V: novak]]"The reports lie," Novak said.',
-    [['weiss', 'The reports say—'], ['novak', 'The reports lie,'], ['narrator', 'Novak said.']]],
+    [['weiss', 'The reports say...'], ['novak', 'The reports lie,'], ['narrator', 'Novak said.']]],
   ['back-and-forth with actions', '[[V: brandt]]"Wise?" Brandt laughs. [[V: brandt]]"Nothing about this is wise."\n\n[[V: orlova]]"Then why are you smiling?" she asks.\n\n[[V: brandt]]"Habit."',
     [['brandt', 'Wise?'], ['narrator', 'Brandt laughs.'], ['brandt', 'Nothing about this is wise.'], ['orlova', 'Then why are you smiling?'], ['narrator', 'she asks.'], ['brandt', 'Habit.']]],
   ['action mid-line', '"Fine." Dahl straightens his papers. "Then we wait."',
@@ -153,6 +153,42 @@ if (M && M.visibleText) {
   const shown = M.visibleText('[[V: orlova]]"You are late."\n\n"[[V: novak]]Quiet."\n\n[[V: brandt]]"I am');
   report(!/\[\[|V:/.test(shown) && shown.includes('"You are late."') && shown.includes('"Quiet."'), 'speaker tags hidden from the story text', shown, 'no tags');
 }
+
+// No em dashes on screen or in read-aloud text (backup for the narrator rule).
+const dashes = [
+  ['"That is — no, don\'t swing it," Ellis says.', '"That is... no, don\'t swing it," Ellis says.'],
+  ['"That is—no, don\'t swing it."', '"That is... no, don\'t swing it."'],
+  ['Brandt — always first — takes his seat.', 'Brandt, always first, takes his seat.'],
+  ['"The cable—"', '"The cable..."'],
+  ['“—and then it broke.”', '“and then it broke.”'],
+  ['She stops — "Wait."', 'She stops, "Wait."'],
+  ['"Go." — He leaves.', '"Go." He leaves.'],
+  ['He paused -- then went on.', 'He paused, then went on.'],
+  ['Pages 12–14 and a well-known face.', 'Pages 12–14 and a well-known face.'],
+];
+for (const [a, b] of dashes) report(V.undash(a) === b, 'no dash: ' + a, V.undash(a), b);
+{
+  const raw = '[[V: ellis]]"That is — no, don\'t swing it," Ellis says — and the rope goes slack.\n\n[[FAITH: +1 | calm]]';
+  const shown = M.visibleText(raw), plan = V.readingPlan(V.resolve(raw, world, cast), world, cast);
+  report(!/[—]/.test(shown) && plan.every(p => !/—/.test(p.text)) && plan[0].role === 'ellis' && plan[0].text === "That is... no, don't swing it,", 'no em dash shown or read, voices intact', [shown, plan], '');
+}
+
+// Act glows only when a character directly addresses the One Above and waits for an answer.
+const glow = text => { const st = { world, campaign: { awaiting: true, tracker: { met: [], promises: [], deaths: [], changes: [] }, revealed: [], turn: 3 } }; M.applyTags(st, text, null); return st.campaign.awaiting; };
+const rehearsal = 'Mara Ellis claps twice and the rehearsal stops.\n\n[[V: ellis]]"From the top. The choir sings the blessing of the One Above, then the lanterns go up."\n\nA stagehand mutters a prayer as the rigging creaks. [[V: male]]"May the One Above keep this rope in one piece."\n\n[[V: ellis]]"The festival opens in two days. Again, please."';
+const glowCases = [
+  ['festival rehearsal, One Above only mentioned, no tag', rehearsal, false],
+  ['old bare [[AWAIT]] tag no longer counts', rehearsal + '\n\n[[AWAIT]]', false],
+  ['tag with nobody speaking', 'The Spire is quiet. Snow settles on the Crown Hall roof, and the city prays.\n\n[[AWAIT: ellis]]', false],
+  ['tag naming someone who never speaks', '[[V: brandt]]"The patrols are set for the festival."\n\n[[AWAIT: orlova]]', false],
+  ['characters discuss the One Above among themselves', '[[V: orlova]]"Do you think the One Above is watching?"\n\n[[V: brandt]]"I think the One Above has better things to do than watch you read letters."', false],
+  ['a prayer addressed to the One Above, waiting', 'Ellis kneels alone in the empty hall.\n\n[[V: ellis]]"One Above, if you can hear me, tell me what to do."\n\n[[AWAIT: ellis]]', true],
+  ['a report to the One Above', '[[V: brandt]]"One Above. The eastern cable has failed. What are your orders?"\n\n[[AWAIT: brandt]]', true],
+  ['a plea from an unnamed woman', 'A woman steps out of the crowd. [[V: female]]"Please, One Above. My son is still on the bridge."\n\n[[AWAIT: female]]', true],
+];
+for (const [name, text, want] of glowCases) report(glow(text) === want, 'Act glow: ' + name, glow(text), want);
+report(/\[\[AWAIT: id\]\]\s+ONLY when/.test(M.narratorRules ? M.narratorRules({ world, settings: {} }) : fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8')), 'narrator rule asks for [[AWAIT: id]] only on direct address', '', '');
+report(/Never use em dashes/.test(fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8')), 'narrator rule forbids em dashes, including dialogue', '', '');
 
 // The narrator is told about the tags.
 report(V.narratorRule().includes('[[V: id]]') && V.CAST.every(c => V.narratorRule().includes(c.id + ' = ')), 'narrator instructions list every id', '', '');

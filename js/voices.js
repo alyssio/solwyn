@@ -368,11 +368,41 @@ Who speaks ${ask}? Reply only with JSON like {"Q1":"orlova","Q2":"male"}, using 
   }
 
   /** What to read aloud, in order: [{ text, role }], unconfirmed lines in the narrator's voice. */
+  /** Backup for the no-dash rule: em dashes (and spaced en dashes or "--") become an ellipsis
+   *  inside spoken lines and commas in narration. inQuote: true/false for one piece, or left out
+   *  to follow the quote marks through a whole reply. */
+  function undash(text, inQuote) {
+    const DASH = /\s*(?:—|(?<=\S)\s+[–-]{1,2}\s+(?=\S)|(?<!-)--(?!-)|–(?!\d))\s*/y;
+    let out = '', q = false, i = 0;
+    const s = String(text);
+    while (i < s.length) {
+      DASH.lastIndex = i;
+      const m = (s[i] === '—' || /\s|-|–/.test(s[i])) ? DASH.exec(s) : null;
+      if (m && m[0].length) {
+        const before = out.replace(/[ \t]+$/, ''), after = s.slice(i + m[0].length);
+        const inside = inQuote === undefined ? q : inQuote;
+        const lineStart = !before || /[\n“‘(\[]$/.test(before) || (q && before.endsWith('"'));
+        const afterStop = /[.!?…]["”’)]*$/.test(before);
+        const lineEnd = /^\s*$/.test(after) || /^[\n”’)\]]/.test(after) || (inside && after[0] === '"');
+        if (lineStart) out = before;
+        else if (afterStop && !/^\s*$/.test(after)) out = before + ' ';
+        else if (lineEnd || inside) out = before.replace(/[,;:]$/, '') + (lineEnd ? '...' : '... ');
+        else out = before.replace(/[,;:]$/, '') + ', ';
+        i += m[0].length;
+        continue;
+      }
+      const ch = s[i];
+      if (ch === '“') q = true; else if (ch === '”') q = false; else if (ch === '"') q = !q; else if (ch === '\n') { if (/\n$/.test(out)) q = false; }
+      out += ch; i++;
+    }
+    return out.replace(/,\s*([,.!?;:…])/g, '$1').replace(/\.\.\.\s*([,.!?;:])/g, '...');
+  }
+
   function readingPlan(res, world, cast = castFor(world)) {
     const out = [];
     res.segs.forEach(s => {
       const role = s.q ? (s.sure ? voiceRole(s.s, cast) : 'narrator') : 'narrator';
-      const t = s.t.replace(/\s+/g, ' ').replace(/^[\s,;:—–-]+/, '').trim();
+      const t = undash(s.t.replace(/\s+/g, ' '), !!s.q).replace(/^[\s,;:—–-]+/, '').trim();
       if (!t || !/[\p{L}\p{N}]/u.test(t)) return;
       const last = out[out.length - 1];
       if (last && last.role === role && !s.q && !last.q) last.text += ' ' + t;
@@ -391,5 +421,18 @@ Who speaks ${ask}? Reply only with JSON like {"Q1":"orlova","Q2":"male"}, using 
 - Use only these ids. Never write tags anywhere else, and never mention them.`;
   }
 
-  return { CAST, ROLES, castFor, parse, resolve, checkMessages, applyCheck, parseAnswer, readingPlan, voiceRole, narratorRule, tagSpeaker };
+  /** Does an [[AWAIT: id]] tag hold up? The named speaker must actually say something in the reply
+   *  (a line confirmed as theirs, or one whose speaker is still unconfirmed). */
+  function awaitHolds(text, id, world, cast = castFor(world)) {
+    id = String(id || '').trim().toLowerCase();
+    if (!id || id === 'narrator') return false;
+    const res = resolve(String(text).replace(/\[\[\s*AWAIT[^\]]*\]\]/gi, ''), world, cast);
+    const quotes = res.segs.filter(s => s.q);
+    if (!quotes.length) return false;
+    const known = id === 'male' || id === 'female' || cast.byId.has(id);
+    if (!known) return true;   // a speaker outside the cast list: any spoken line will do
+    return quotes.some(s => !s.sure || s.s === id || voiceRole(s.s, cast) === id);
+  }
+
+  return { CAST, ROLES, castFor, parse, resolve, checkMessages, applyCheck, parseAnswer, readingPlan, voiceRole, narratorRule, tagSpeaker, undash, awaitHolds };
 })();

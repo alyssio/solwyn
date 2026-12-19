@@ -517,12 +517,16 @@
       if (cur.trim()) out.push(cur.trim());
       return out;
     }
+    // on: true (playing), 'loading' (audio on its way) or false.
     function mark(btn, on) {
       if (!btn) return;
-      btn.classList.toggle('speaking', on);
-      btn.setAttribute('aria-pressed', String(on));
+      const loading = on === 'loading';
+      btn.classList.toggle('speaking', !!on);
+      btn.classList.toggle('loading', loading);
+      btn.setAttribute('aria-pressed', String(!!on));
+      btn.setAttribute('aria-busy', String(loading));
       const label = $('span', btn);
-      if (label) label.textContent = on ? 'Stop' : (btn.dataset.idle || 'Listen');
+      if (label) label.textContent = loading ? 'Loading' : on ? 'Stop' : (btn.dataset.idle || 'Listen');
     }
     let settle = null;   // ends the clip that is playing, when stopped
     function stop() {
@@ -531,7 +535,8 @@
       current = null;
       if (audio) { audio.onended = audio.onerror = null; try { audio.pause(); } catch {} }
       if (settle) { const s = settle; settle = null; s(false); }
-      try { synth().cancel(); } catch {}
+      // Only cancel speech that is actually running: iPhone browsers drop a line spoken right after a cancel.
+      try { const sy = synth(); if (sy.speaking || sy.pending) sy.cancel(); } catch {}
     }
     // One voice for a whole text: previews from the big voice list (uri given), or plain text.
     function speak(text, btn, id, uri) {
@@ -573,15 +578,16 @@
     }
     // Read a narrator reply with character voices. Unclear lines may need the small AI check first.
     function speakEntry(entry, btn, id) {
-      if (opts().engine === 'eleven') unlockAudio();
-      unlockSpeech();
       const got = Speakers.forEntry(entry);
       const run = res => speakPlan(Voices.readingPlan(res, S.world), btn, id);
-      if (!got.wait) return run(got.res);
+      if (!got.wait) return run(got.res);   // starts right away, inside the tap
       stop();
+      // The speaker check needs a moment: start the players now, inside the tap, then play later.
+      if (opts().engine === 'eleven') primeAudio();
+      unlockSpeech();
       const my = token;
       current = { btn, id, my };
-      mark(btn, true);
+      mark(btn, 'loading');
       got.wait.then(res => { if (token === my) run(res); });
     }
     // After the feed is redrawn, show which reply is still being read.
@@ -596,19 +602,35 @@
     const elevenKey = () => ((S.settings.apiKeys || {}).elevenlabs || '').trim();
     // iPhone browsers only let audio play from a tap: start a silent clip on the tap itself,
     // so the same player may play the real audio once it arrives.
+    // 0.05 s of 16-bit, 22 kHz silence: a format every phone decodes.
     function silentWav() {
-      const n = 400, b = new ArrayBuffer(44 + n), v = new DataView(b);
+      const rate = 22050, n = 1103, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
       const w = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
-      w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
       v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-      v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
-      w(36, 'data'); v.setUint32(40, n, true);
-      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
-      return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+      v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      w(36, 'data'); v.setUint32(40, n * 2, true);
+      let bin = ''; new Uint8Array(b).forEach(x => { bin += String.fromCharCode(x); });
+      return 'data:audio/wav;base64,' + btoa(bin);
     }
-    function unlockAudio() {
-      if (!audio) { audio = new Audio(); audio.preload = 'auto'; audio.setAttribute('playsinline', ''); }
-      try { audio.src = silentWav(); const p = audio.play(); if (p && p.catch) p.catch(() => {}); } catch {}
+    // Start the one shared player inside the tap itself, with a short silent clip. iPhone browsers
+    // then let the same player play the real audio once it has loaded.
+    let silent = '', primed = Promise.resolve();
+    function primeAudio() {
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.preload = 'auto'; audio.hidden = true;
+        audio.setAttribute('playsinline', ''); audio.setAttribute('webkit-playsinline', '');
+        document.body.appendChild(audio);
+      }
+      if (!silent) silent = silentWav();
+      audio.onended = audio.onerror = audio.onplaying = null;
+      try {
+        audio.muted = false;
+        audio.src = silent;
+        const p = audio.play();
+        primed = p && p.then ? p.then(() => {}, () => {}) : Promise.resolve();
+      } catch { primed = Promise.resolve(); }
     }
     // Same for the built-in voice, in case ElevenLabs fails and we fall back after the tap.
     function unlockSpeech() {
@@ -696,9 +718,13 @@
       if (supported()) { toast('ElevenLabs: ' + reason + '. Using the built-in voice.', '', 4200); speakPlanBuiltIn(plan.map(({ text, role }) => ({ text, role })), btn, id); }
       else { toast('ElevenLabs: ' + reason + '.', 'error', 4200); stop(); }
     }
-    function playBuf(buf) {
+    async function playBuf(buf, my, onStart) {
+      // Let the silent start from the tap finish first, so the player counts as started by the tap.
+      await Promise.race([primed, new Promise(r => setTimeout(r, 1500))]);
+      if (token !== my) return false;
       return new Promise(resolve => {
         settle = resolve;
+        audio.onplaying = () => { audio.onplaying = null; onStart(); };
         if (audioUrl) URL.revokeObjectURL(audioUrl);
         audioUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
         const rate = Number(opts().rate) || 1;
@@ -708,7 +734,7 @@
         audio.defaultPlaybackRate = rate; audio.playbackRate = rate;
         audio.preservesPitch = audio.webkitPreservesPitch = true;
         const p = audio.play();
-        if (p && p.catch) p.catch(() => { settle = null; resolve(false); });
+        if (p && p.then) p.then(onStart, () => { settle = null; resolve(false); });
       });
     }
     // Each piece is fetched once (a few ahead of time) and saved, then played in order.
@@ -716,10 +742,11 @@
       stop();
       const key = elevenKey();
       if (!key) return fallBack('no API key yet (add it in Settings)', plan, btn, id);
-      unlockAudio(); unlockSpeech();
+      primeAudio(); unlockSpeech();   // inside the tap, before any loading
       const my = token;
       current = { btn, id, my };
-      mark(btn, true);
+      mark(btn, 'loading');
+      const started = () => { if (token === my && btn.classList.contains('loading')) mark(btn, true); };
       const jobs = plan.map(u => ({ text: u.text, role: u.role, vid: elevenFor(u.role) }));
       const get = i => { const j = jobs[i]; if (j && !j.p) { j.p = elevenAudio(j.text, j.vid, key); j.p.catch(() => {}); } };
       for (let i = 0; i < jobs.length; i++) {
@@ -727,7 +754,7 @@
         let buf;
         try { buf = await jobs[i].p; } catch (err) { if (token === my) fallBack(err.message || 'something went wrong', jobs.slice(i), btn, id); return; }
         if (token !== my) return;
-        const ok = await playBuf(buf);
+        const ok = await playBuf(buf, my, started);
         if (token !== my) return;
         if (!ok) { fallBack('could not play the audio', jobs.slice(i), btn, id); return; }
       }

@@ -358,6 +358,10 @@ input[type=range] { width: 100%; accent-color: var(--frost); }
 .turn-tools [data-copy].copied { color: var(--snow); border-color: rgba(168, 212, 240, .45); }
 .turn-tools [data-speak] { gap: 6px; }
 .turn-tools [data-speak] svg { width: 15px; height: 15px; flex: none; }
+.btn.loading > svg { display: none; }
+.btn.loading::before { content: ''; flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+.cast-row .btn.loading, .voice-row .btn.loading { gap: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .turn-tools [data-speak].speaking { color: var(--snow); border-color: rgba(168, 212, 240, .45); }
 .voice-list { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-md); border: 1px solid var(--line); background: rgba(10, 16, 28, .35); }
 .voice-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 4px; border-bottom: 1px solid var(--line); transition: background .3s; }

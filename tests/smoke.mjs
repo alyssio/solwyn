@@ -79,6 +79,7 @@ try {
       if (!u.startsWith('https://api.elevenlabs.io/')) return realFetch(url, o);
       const h = o.headers || {};
       window.__el.calls.push({ url: u, key: h['xi-api-key'], body: o.body ? JSON.parse(o.body) : null });
+      if (window.__el.delay) await new Promise(r => setTimeout(r, window.__el.delay));
       if (h['xi-api-key'] !== 'test-key') return new Response(JSON.stringify({ detail: { status: 'invalid_api_key', message: 'Invalid API key' } }), { status: 401 });
       if (u.includes('/user/subscription')) return new Response(JSON.stringify({ tier: 'free', character_count: 1234, character_limit: 10000, next_character_count_reset_unix: 1800000000 }), { status: 200 });
       if (window.__el.mode === 'quota') return new Response(JSON.stringify({ detail: { status: 'quota_exceeded', message: 'This request exceeds your quota of 10000. You have 3 credits remaining.' } }), { status: 401 });
@@ -295,6 +296,53 @@ try {
   await evaluate(`{ const b = [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-2); if (b.classList.contains('speaking')) b.click(); } SOLWYN.S.settings.apiKeys.elevenlabs = 'test-key';`, true);
   check('ElevenLabs key goes only to ElevenLabs and stays out of the saved voice settings', await evaluate(`return window.__el.calls.every(c => c.url.startsWith('https://api.elevenlabs.io/')) && !JSON.stringify(SOLWYN.S.settings.voice).includes('test-key') && SOLWYN.S.settings.apiKeys.elevenlabs === 'test-key'`));
   await evaluate(`SOLWYN.S.settings.voice.engine = 'browser'`);
+
+  // First tap works on iPhone: the player starts inside the tap itself, before anything loads.
+  await send('Page.reload');
+  await waitFor(`document.body.classList.contains('ready')`);
+  await evaluate(`document.querySelector('#nav [data-go=settings]').click()`);
+  await sleep(400);
+  await evaluate(`document.querySelector('[data-engine=eleven]').click()`);
+  await sleep(300);
+  const tap = await evaluate(`window.__el.delay = 400; window.__el.mode = 'ok'; window.__plays = []; window.__el.calls = [];
+    const b = document.querySelector('[data-cast-preview=tanaka]'); b.click();
+    return { started: window.__plays.length === 1 && window.__plays[0].src.startsWith('data:audio/wav'), loading: b.classList.contains('loading') && b.textContent.includes('Loading') && !!getComputedStyle(b, '::before').animationName.match(/spin/), noFetchYet: window.__el.calls.length <= 1 }`, true);
+  check('ElevenLabs Preview: player starts inside the first tap', tap.started && tap.noFetchYet);
+  check('ElevenLabs Preview: loading indicator while audio loads', tap.loading);
+  await sleep(900);
+  check('ElevenLabs Preview: first tap then plays the voice in the same player', await evaluate(`const b = document.querySelector('[data-cast-preview=tanaka]'); return window.__plays.some(p => p.src.startsWith('blob:')) && window.__el.calls.some(c => c.url.includes('/text-to-speech/w2CTE3MYza6FgBnETYNT')) && !b.classList.contains('loading')`));
+  await evaluate(`window.__el.delay = 0; const b = document.querySelector('[data-cast-preview=tanaka]'); if (b.classList.contains('speaking')) b.click();`, true);
+  await send('Page.reload');
+  await waitFor(`document.body.classList.contains('ready')`);
+  await evaluate(`document.querySelector('#nav [data-go=settings]').click()`);
+  await sleep(400);
+  await evaluate(`document.querySelector('[data-engine=browser]').click()`);
+  await sleep(300);
+  check('built-in Preview speaks inside the first tap, no cancel first', await evaluate(`window.__spoken = []; window.__cancels = 0; speechSynthesis.speaking = false;
+    document.querySelector('[data-cast-preview=orlova]').click(); return window.__spoken.some(x => x.text.includes('One Above')) && window.__cancels === 0`, true));
+  await evaluate(`const b = document.querySelector('[data-cast-preview=orlova]'); if (b.classList.contains('speaking')) b.click();`, true);
+  await send('Page.reload');
+  await waitFor(`document.body.classList.contains('ready')`);
+  await evaluate(`document.querySelector('#nav [data-go=play]').click()`);
+  await sleep(500);
+  check('built-in Listen speaks inside the first tap', await evaluate(`window.__spoken = []; window.__cancels = 0; speechSynthesis.speaking = false;
+    const b = [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-1); b.click(); return window.__spoken.some(x => x.text.trim().length > 10) && window.__cancels === 0 && b.textContent.includes('Stop')`, true));
+  await evaluate(`const b = [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-1); if (b.classList.contains('speaking')) b.click();`, true);
+  await evaluate(`document.querySelector('#nav [data-go=settings]').click()`);
+  await sleep(300);
+  await evaluate(`document.querySelector('[data-engine=eleven]').click()`);
+  await sleep(300);
+  await send('Page.reload');
+  await waitFor(`document.body.classList.contains('ready')`);
+  await evaluate(`document.querySelector('#nav [data-go=play]').click()`);
+  await sleep(500);
+  const listen = await evaluate(`window.__plays = []; window.__el.delay = 300; window.__el.calls = [];
+    const b = [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-3); b.click();
+    return { started: window.__plays.length >= 1 && window.__plays[0].src.startsWith('data:audio/wav'), loading: b.classList.contains('loading') }`, true);
+  check('ElevenLabs Listen: player starts inside the first tap, with loading indicator', listen.started && listen.loading);
+  await sleep(1500);
+  check('ElevenLabs Listen: then plays the reply', await evaluate(`return window.__plays.some(p => p.src.startsWith('blob:'))`));
+  await evaluate(`window.__el.delay = 0; const b = [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-3); if (b.classList.contains('speaking')) b.click();`, true);
 
   // Lore update on a game in progress: new lore merges in, progress and the player's edits stay
   await evaluate(`

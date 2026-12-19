@@ -54,6 +54,14 @@ window.Store = (() => {
     return tx('readwrite', s => { for (const [k, v] of Object.entries(obj)) s.put(v, k); });
   }
 
+  /** Every saved key that starts with prefix. */
+  async function keys(prefix = '') {
+    await open();
+    if (useLocal) return Object.keys(localStorage).filter(k => k.startsWith(LS_PREFIX + prefix)).map(k => k.slice(LS_PREFIX.length));
+    const all = await tx('readonly', s => s.getAllKeys());
+    return (all || []).map(String).filter(k => k.startsWith(prefix));
+  }
+
   async function clear() {
     await open();
     if (useLocal) {
@@ -63,5 +71,5 @@ window.Store = (() => {
     return tx('readwrite', s => { s.clear(); });
   }
 
-  return { get, set, setMany, clear };
+  return { get, set, setMany, keys, clear };
 })();

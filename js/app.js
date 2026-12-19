@@ -454,7 +454,10 @@
   }
   /* ================= Read aloud (built-in Web Speech API, or ElevenLabs) ================= */
   const ELEVEN_VOICE = 'T2sZgOl8ol4kf4u6yM2z';
-  const ELEVEN_MODEL = 'eleven_flash_v2_5';   // ElevenLabs' fastest model, half the price per character
+  const ELEVEN_MODEL = 'eleven_flash_v2_5';   // character voices: ElevenLabs' fastest model, half the price per character
+  const ELEVEN_NARRATOR_MODEL = 'eleven_v4';  // narrator default: the most natural narration, twice Flash's price
+  const ELEVEN_MODELS = { eleven_v4: 'Eleven v4', eleven_flash_v2_5: 'Flash v2.5' };
+  const PARAGRAPH_PAUSE = 0.55;               // seconds of quiet between paragraphs
   const ELEVEN_STABILITY = 0.65;              // steadier delivery: fewer stretched sounds and rushed words
   // Default ElevenLabs voices, picked from the voice library to match each character's profile.
   const CAST_VOICES = {
@@ -487,7 +490,9 @@
   const Voice = (() => {
     const synth = () => window.speechSynthesis;
     const supported = () => !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
-    const opts = () => ({ uri: '', rate: 1, pitch: 1, engine: 'browser', elevenVoice: ELEVEN_VOICE, stability: ELEVEN_STABILITY, cast: {}, ...(S.settings.voice || {}) });
+    const opts = () => ({ uri: '', rate: 1, pitch: 1, engine: 'browser', elevenVoice: ELEVEN_VOICE, stability: ELEVEN_STABILITY, narratorModel: ELEVEN_NARRATOR_MODEL, cast: {}, ...(S.settings.voice || {}) });
+    // The narrator uses the chosen model; character voices stay on Flash v2.5.
+    const modelFor = role => role === 'narrator' && ELEVEN_MODELS[opts().narratorModel] ? opts().narratorModel : role === 'narrator' ? ELEVEN_NARRATOR_MODEL : ELEVEN_MODEL;
     const stability = () => { const v = Number(opts().stability); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : ELEVEN_STABILITY; };
     const castOf = role => (opts().cast || {})[role] || {};
     const roleGender = role => role === 'female' ? 'f' : role === 'male' ? 'm' : ((Voices.CAST.find(c => c.id === role) || {}).g || '');
@@ -639,7 +644,7 @@
       try { const u = new window.SpeechSynthesisUtterance(' '); u.volume = 0; synth().speak(u); } catch {}
     }
     const hash = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
-    const cacheKey = (text, vid, stab) => 'tts:' + hash(vid + '|' + ELEVEN_MODEL + '|s' + stab + '|' + text) + '.' + text.length.toString(36);
+    const cacheKey = (text, vid, stab, model = ELEVEN_MODEL) => 'tts:' + hash(vid + '|' + model + '|s' + stab + '|' + text) + '.' + text.length.toString(36);
     const mem = new Map();
     // One time: drop saved audio after a voice or setting change, so it is made again.
     (async () => {
@@ -668,13 +673,31 @@
         localStorage.setItem(flag, '1');
       } catch {}
     }
+    // Settings → Clear saved audio: delete every saved clip.
+    async function clearAudio() {
+      stop();
+      mem.clear();
+      await indexing;
+      // Every saved clip, including any the index lost track of.
+      const all = new Set([...((await Store.get('ttsIndex')) || []), ...(Store.keys ? await Store.keys('tts:') : [])]);
+      const out = { ttsIndex: [] };
+      all.forEach(k => { out[k] = null; });
+      await Store.setMany(out);
+      return all.size;
+    }
     async function cached(k) {
       if (mem.has(k)) return mem.get(k);
       try { const v = await Store.get(k); if (v instanceof ArrayBuffer && v.byteLength) { mem.set(k, v); return v; } } catch {}
       return null;
     }
-    async function keep(k, buf) {
+    // Index updates take turns, so clips fetched at the same time never overwrite each other's entry.
+    let indexing = Promise.resolve();
+    function keep(k, buf) {
       mem.set(k, buf);
+      indexing = indexing.then(() => keepNow(k, buf));
+      return indexing;
+    }
+    async function keepNow(k, buf) {
       try {
         const idx = ((await Store.get('ttsIndex')) || []).filter(x => x !== k);
         idx.push(k);
@@ -694,19 +717,24 @@
       if (res.status === 429) return 'too busy right now, try again in a moment';
       return (m || 'error ' + res.status).slice(0, 160);
     }
-    async function elevenAudio(text, vid, key) {
+    async function elevenAudio(text, vid, key, model = ELEVEN_MODEL) {
       const stab = stability();
-      const k = cacheKey(text, vid, stab);
+      const k = cacheKey(text, vid, stab, model);
       const hit = await cached(k);
       if (hit) return hit;
+      const ask = st => fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(vid) + '?output_format=mp3_44100_64', {
+        method: 'POST',
+        headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+        body: JSON.stringify({ text, model_id: model, voice_settings: { stability: st } }),
+      });
       let res;
-      try {
-        res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(vid) + '?output_format=mp3_44100_64', {
-          method: 'POST',
-          headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
-          body: JSON.stringify({ text, model_id: ELEVEN_MODEL, voice_settings: { stability: stab } }),
-        });
-      } catch { throw new Error('could not reach ElevenLabs'); }
+      try { res = await ask(stab); } catch { throw new Error('could not reach ElevenLabs'); }
+      if (!res.ok && model !== ELEVEN_MODEL && (res.status === 400 || res.status === 422)) {
+        // Some newer models only take a few stability steps: a refused request costs nothing, so try the nearest one.
+        const why = await elevenProblem(res), near = [0, 0.5, 1].reduce((a, b) => Math.abs(b - stab) < Math.abs(a - stab) ? b : a);
+        if (!/stabil/i.test(why) || near === stab) throw new Error(why);
+        try { res = await ask(near); } catch { throw new Error('could not reach ElevenLabs'); }
+      }
       if (!res.ok) throw new Error(await elevenProblem(res));
       const buf = await res.arrayBuffer();
       if (!buf.byteLength) throw new Error('no audio came back');
@@ -786,13 +814,15 @@
       current = { btn, id, my };
       mark(btn, 'loading');
       const started = () => { if (token === my && btn.classList.contains('loading')) mark(btn, true); };
-      const jobs = plan.map(u => ({ text: u.text, role: u.role, vid: elevenFor(u.role) }));
-      const get = i => { const j = jobs[i]; if (j && !j.p) { j.p = elevenAudio(j.text, j.vid, key); j.p.catch(() => {}); } };
+      const jobs = plan.map(u => ({ text: u.text, role: u.role, pause: !!u.pause, vid: elevenFor(u.role), model: modelFor(u.role) }));
+      const get = i => { const j = jobs[i]; if (j && !j.p) { j.p = elevenAudio(j.text, j.vid, key, j.model); j.p.catch(() => {}); } };
       for (let i = 0; i < jobs.length; i++) {
         get(i); get(i + 1); get(i + 2);
         let buf;
         try { buf = await jobs[i].p; } catch (err) { if (token === my) fallBack(err.message || 'something went wrong', jobs.slice(i), btn, id); return; }
         if (token !== my) return;
+        // A short, natural pause before each new paragraph.
+        if (i > 0 && jobs[i].pause) { await new Promise(r => setTimeout(r, PARAGRAPH_PAUSE * 1000 / (Number(opts().rate) || 1))); if (token !== my) return; }
         const ok = await playBuf(buf, my, started);
         if (token !== my) return;
         if (!ok) { fallBack('could not play the audio', jobs.slice(i), btn, id); return; }
@@ -815,7 +845,23 @@
       } catch { usageMsg = 'Characters left: could not reach ElevenLabs.'; }
       return usageMsg;
     }
-    return { supported, list, speak, speakPlan, speakEntry, stop, remark, isCurrent, usage, elevenFor, forget, tailSilence };
+    // What each model costs on this account, in credits per character (free to ask).
+    let ratesFor = '', ratesMsg = null;
+    async function modelRates() {
+      const key = elevenKey();
+      if (!key) return null;
+      if (ratesFor === key && ratesMsg) return ratesMsg;
+      try {
+        const r = await fetch('https://api.elevenlabs.io/v1/models', { headers: { 'xi-api-key': key } });
+        if (!r.ok) return null;
+        const list = await r.json(), out = {};
+        (Array.isArray(list) ? list : []).forEach(m => { if (ELEVEN_MODELS[m.model_id] && m.model_rates && Number.isFinite(Number(m.model_rates.character_cost_multiplier))) out[m.model_id] = Number(m.model_rates.character_cost_multiplier) * (Number(m.model_rates.cost_discount_multiplier) || 1); });
+        if (!Object.keys(out).length) return null;
+        ratesFor = key; ratesMsg = out;
+        return out;
+      } catch { return null; }
+    }
+    return { supported, list, speak, speakPlan, speakEntry, stop, remark, isCurrent, usage, elevenFor, forget, tailSilence, clearAudio, modelRates };
   })();
 
   /* Who speaks each line of a reply (see js/voices.js). Lines the page cannot confirm get one
@@ -851,7 +897,7 @@
     }
     function forEntry(entry) { const res = local(entry); return needsCheck(entry, res) ? { res, wait: check(entry) } : { res }; }
     function afterReply(entry) { const res = local(entry); if (needsCheck(entry, res)) check(entry); }
-    return { forEntry, afterReply, check };
+    return { forEntry, afterReply, check, local };
   })();
 
   const lastTools = () => `<button class="btn ghost small" data-retry>↻ Retry</button><button class="btn ghost small" data-undo>⤺ Undo turn</button>`;
@@ -1422,6 +1468,9 @@
       refreshUsage();
       const st = v.stability ?? ELEVEN_STABILITY;
       $('#set-stability').value = st; $('#set-stability-v').textContent = Number(st).toFixed(2);
+      const nm = ELEVEN_MODELS[v.narratorModel] ? v.narratorModel : ELEVEN_NARRATOR_MODEL;
+      $$('[data-eleven-model]').forEach(b => b.classList.toggle('on', b.dataset.elevenModel === nm));
+      refreshModelCost();
     }
     $('#voice-note').textContent = eleven
       ? 'Tap Listen under any reply to hear it. Each reply\u2019s audio is saved after its first play, so replaying it costs nothing.'
@@ -1463,6 +1512,16 @@
     }).join('');
   }
 
+  // The narrator model's price next to the setting: list prices, then this account's own rates.
+  const MODEL_COST = 'Eleven v4 sounds the most natural and costs twice as much per character as Flash v2.5 ($0.08 vs $0.04 per 1,000 characters through the API). Character voices stay on Flash v2.5.';
+  async function refreshModelCost() {
+    const el = $('#eleven-model-cost');
+    el.textContent = MODEL_COST;
+    const r = await Voice.modelRates();
+    if (!r || r.eleven_v4 == null || r.eleven_flash_v2_5 == null) return;
+    const n = x => (Math.round(x * 100) / 100).toString(), per = x => n(x) + (x === 1 ? ' credit' : ' credits');
+    el.textContent = `On your account: Eleven v4 uses ${per(r.eleven_v4)} per character, Flash v2.5 uses ${per(r.eleven_flash_v2_5)}${r.eleven_flash_v2_5 > 0 ? ' (' + n(r.eleven_v4 / r.eleven_flash_v2_5) + '\u00d7)' : ''}. Character voices stay on Flash v2.5.`;
+  }
   async function refreshUsage(force) {
     const el = $('#eleven-usage');
     if (!(S.settings.apiKeys || {}).elevenlabs) { el.textContent = 'Add your key to see how many characters you have left.'; return; }
@@ -1496,8 +1555,14 @@
     let usageTimer = 0;
     $('#set-eleven-key').addEventListener('input', e => {
       s().apiKeys.elevenlabs = e.target.value.trim(); save('settings');
-      clearTimeout(usageTimer); usageTimer = setTimeout(() => refreshUsage(true), 700);
+      clearTimeout(usageTimer); usageTimer = setTimeout(() => { refreshUsage(true); refreshModelCost(); }, 700);
     });
+    $('#clear-audio').addEventListener('click', async () => {
+      if (!confirm('Delete all saved audio? Replies will be made again, using ElevenLabs credits, the next time you play them.')) return;
+      try { const n = await Voice.clearAudio(); toast(n ? 'Saved audio cleared.' : 'No saved audio to clear.', 'success'); }
+      catch { toast('Could not clear the saved audio.', 'error'); }
+    });
+    $$('[data-eleven-model]').forEach(b => b.addEventListener('click', () => { Voice.stop(); voice().narratorModel = b.dataset.elevenModel; save('settings', 0); renderVoices(); }));
     $('#set-stability').addEventListener('input', e => { voice().stability = Number(e.target.value); $('#set-stability-v').textContent = voice().stability.toFixed(2); save('settings'); });
     $('#eleven-eye').addEventListener('click', () => { const k = $('#set-eleven-key'); k.type = k.type === 'password' ? 'text' : 'password'; });
     const castSet = (role, k, val) => { const c = voice().cast = { ...(voice().cast || {}) }; c[role] = { ...(c[role] || {}), [k]: val }; if (!val) delete c[role][k]; };

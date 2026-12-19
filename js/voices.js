@@ -257,7 +257,7 @@ window.Voices = (() => {
       const paraSubjects = subjects(narrAll, cast);
       let prevInPara = null;
       p.segs.forEach((s, si) => {
-        if (s.k === 'n') { segs.push({ t: s.t, s: 'narrator' }); return; }
+        if (s.k === 'n') { segs.push({ t: s.t, s: 'narrator', pi }); return; }
         const before = si > 0 && p.segs[si - 1].k === 'n' ? p.segs[si - 1].t : '';
         const after = si + 1 < p.segs.length && p.segs[si + 1].k === 'n' ? p.segs[si + 1].t : '';
         const beforeAll = p.segs.slice(0, si).filter(x => x.k === 'n').map(x => x.t).join(' ');
@@ -398,6 +398,8 @@ Who speaks ${ask}? Reply only with JSON like {"Q1":"orlova","Q2":"male"}, using 
     return out.replace(/,\s*([,.!?;:…])/g, '$1').replace(/\.\.\.\s*([,.!?;:])/g, '...');
   }
 
+  // Pieces never run across a paragraph break; the first piece of each new paragraph is marked
+  // pause: true, so a short natural pause can be left before it.
   function readingPlan(res, world, cast = castFor(world)) {
     const out = [];
     res.segs.forEach(s => {
@@ -405,10 +407,10 @@ Who speaks ${ask}? Reply only with JSON like {"Q1":"orlova","Q2":"male"}, using 
       const t = undash(s.t.replace(/\s+/g, ' '), !!s.q).replace(/^[\s,;:—–-]+/, '').trim();
       if (!t || !/[\p{L}\p{N}]/u.test(t)) return;
       const last = out[out.length - 1];
-      if (last && last.role === role && !s.q && !last.q) last.text += ' ' + t;
-      else out.push({ text: t, role, q: !!s.q });
+      if (last && last.role === role && !s.q && !last.q && last.pi === s.pi) last.text += ' ' + t;
+      else out.push({ text: t, role, q: !!s.q, pi: s.pi, pause: !!last && last.pi !== s.pi });
     });
-    return out.map(({ text, role }) => ({ text, role }));
+    return out.map(({ text, role, pause }) => pause ? { text, role, pause } : { text, role });
   }
 
   /** The dialogue rules added to the narrator's instructions. */

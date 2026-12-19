@@ -81,13 +81,14 @@ try {
       window.__el.calls.push({ url: u, key: h['xi-api-key'], body: o.body ? JSON.parse(o.body) : null });
       if (window.__el.delay) await new Promise(r => setTimeout(r, window.__el.delay));
       if (h['xi-api-key'] !== 'test-key') return new Response(JSON.stringify({ detail: { status: 'invalid_api_key', message: 'Invalid API key' } }), { status: 401 });
+      if (u.endsWith('/v1/models')) return new Response(JSON.stringify([{ model_id: 'eleven_v4', model_rates: { character_cost_multiplier: 1 } }, { model_id: 'eleven_flash_v2_5', model_rates: { character_cost_multiplier: 0.5 } }, { model_id: 'eleven_multilingual_v2', model_rates: { character_cost_multiplier: 1 } }]), { status: 200 });
       if (u.includes('/user/subscription')) return new Response(JSON.stringify({ tier: 'free', character_count: 1234, character_limit: 10000, next_character_count_reset_unix: 1800000000 }), { status: 200 });
       if (window.__el.mode === 'quota') return new Response(JSON.stringify({ detail: { status: 'quota_exceeded', message: 'This request exceeds your quota of 10000. You have 3 credits remaining.' } }), { status: 401 });
       const n = 800, b = new ArrayBuffer(44 + n), v = new DataView(b), w = (o, t) => [...t].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
       w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); new Uint8Array(b, 44).fill(128);
       return new Response(b, { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
     };
-    HTMLMediaElement.prototype.play = function () { const src = this.src; window.__plays.push({ src, rate: this.playbackRate }); setTimeout(() => { if (this.src === src) this.dispatchEvent(new Event('ended')); }, 15); return Promise.resolve(); };
+    HTMLMediaElement.prototype.play = function () { const src = this.src; window.__plays.push({ src, rate: this.playbackRate, t: performance.now() }); setTimeout(() => { if (this.src === src) this.dispatchEvent(new Event('ended')); }, 15); return Promise.resolve(); };
     HTMLMediaElement.prototype.pause = function () {};` });
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
@@ -249,12 +250,15 @@ try {
   await sleep(1400);
   check('Stability slider defaults to 0.65', await evaluate(`return document.querySelector('#set-stability').value === '0.65' && document.querySelector('#set-stability-v').textContent === '0.65'`));
   check('shows characters left on the plan', await evaluate(`return document.querySelector('#eleven-usage').textContent.includes('8,766 of 10,000 characters left')`));
+  check('Narrator model setting: Eleven v4 by default', await evaluate(`const b = document.querySelectorAll('[data-eleven-model]'); return b.length === 2 && document.querySelector('[data-eleven-model=eleven_v4]').classList.contains('on') && !document.querySelector('[data-eleven-model=eleven_flash_v2_5]').classList.contains('on')`));
+  await sleep(1000);
+  check('real cost shown next to the setting (from the account, 2x Flash)', await evaluate(`const t = document.querySelector('#eleven-model-cost').textContent; return t.includes('Eleven v4 uses 1 credit per character') && t.includes('Flash v2.5 uses 0.5 credits') && t.includes('(2×)') && t.includes('Character voices stay on Flash')`));
   await evaluate(`document.querySelector('#nav [data-go=play]').click()`);
   await sleep(400);
   await evaluate(`window.__el.calls = []; window.__plays = []; window.__spoken = []; document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
   await sleep(500);
-  check('Listen uses ElevenLabs Flash v2.5, narration in the narrator voice', await evaluate(`const c = window.__el.calls.filter(x => x.url.includes('text-to-speech')); const text = document.querySelector('#feed .msg.narr .narr-text').innerText;
-    return c.length >= 1 && c.every(x => x.body.model_id === 'eleven_flash_v2_5') && c[0].url.includes('/text-to-speech/T2sZgOl8ol4kf4u6yM2z') && c.map(x => x.body.text).join('').replace(/[^\\p{L}\\p{N}]+/gu, '') === text.replace(/[^\\p{L}\\p{N}]+/gu, '') && window.__plays.some(p => p.src.startsWith('blob:')) && window.__spoken.every(x => !x.text.trim())`));
+  check('Listen: narrator on Eleven v4, narration in the narrator voice', await evaluate(`const c = window.__el.calls.filter(x => x.url.includes('text-to-speech')); const text = document.querySelector('#feed .msg.narr .narr-text').innerText;
+    return c.length >= 1 && c.every(x => x.body.model_id === (x.url.includes('/T2sZgOl8ol4kf4u6yM2z') ? 'eleven_v4' : 'eleven_flash_v2_5')) && c[0].url.includes('/text-to-speech/T2sZgOl8ol4kf4u6yM2z') && c.map(x => x.body.text).join('').replace(/[^\\p{L}\\p{N}]+/gu, '') === text.replace(/[^\\p{L}\\p{N}]+/gu, '') && window.__plays.some(p => p.src.startsWith('blob:')) && window.__spoken.every(x => !x.text.trim())`));
   await evaluate(`document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
   // A reply with narration plus two different speakers
   await evaluate(`document.querySelector('#btn-act').click(); const t = document.querySelector('#god-input'); t.value = 'Let Orlova and Brandt talk about the sign.'; document.querySelector('#btn-send').click();`);
@@ -316,6 +320,44 @@ try {
       for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, i < tone * sr ? Math.round(9000 * Math.sin(i / 8)) : 0, true); return b; };
     const t1 = await SOLWYN.Voice.tailSilence(wav(0.4, 0.6)), t2 = await SOLWYN.Voice.tailSilence(wav(0.6, 0.02));
     return t1 > 0.45 && t1 < 0.55 && t2 === 0`));
+
+  // Paragraph breaks: each paragraph is its own piece, with a short pause before a new paragraph
+  const gaps = await evaluate(`const b = window.__plays.filter(p => p.src.startsWith('blob:')); return b.slice(1).map((p, i) => Math.round(p.t - b[i].t))`);
+  const pauseMs = 550 / (await evaluate(`return Number(SOLWYN.S.settings.voice.rate) || 1`));
+  check('pause before each new paragraph, none inside one', gaps[2] >= pauseMs * 0.9 && gaps[0] < 150 && gaps[1] < 150 && gaps[3] < 150);
+  check('character voices stay on Flash v2.5, narrator on Eleven v4', await evaluate(`const c = window.__el.calls.filter(x => x.url.includes('text-to-speech')); return c.length === 12 && c.every(x => x.body.model_id === (x.url.includes('/T2sZgOl8ol4kf4u6yM2z') ? 'eleven_v4' : 'eleven_flash_v2_5'))`));
+  await evaluate(`SOLWYN.S.campaign.log.push({ id: 'n_paras', role: 'narrator', at: Date.now(), text: 'The Crown Hall fills by degrees. Brandt arrives first.\\n\\nThe rest drift in, one by one.\\n\\nThe room quiets.' }); SOLWYN.go('settings'); SOLWYN.go('play');`);
+  await sleep(500);
+  await evaluate(`window.__el.calls = []; window.__plays = []; document.querySelector('#feed .msg[data-id=n_paras] [data-speak]').click();`, true);
+  await waitFor(`window.__el.calls.length >= 3 && !document.querySelector('#feed .msg[data-id=n_paras] [data-speak]').classList.contains('speaking')`, 8000);
+  const paras = await evaluate(`const b = window.__plays.filter(p => p.src.startsWith('blob:')); return { texts: window.__el.calls.filter(x => x.url.includes('text-to-speech')).map(x => [x.body.text, x.body.model_id]), gaps: b.slice(1).map((p, i) => Math.round(p.t - b[i].t)) }`);
+  check('narration paragraphs sent as separate pieces, breaks kept', JSON.stringify(paras.texts) === JSON.stringify([['The Crown Hall fills by degrees. Brandt arrives first.', 'eleven_v4'], ['The rest drift in, one by one.', 'eleven_v4'], ['The room quiets.', 'eleven_v4']]));
+  check('a natural pause (about half a second) between paragraphs', paras.gaps.length === 2 && paras.gaps.every(g => g >= pauseMs * 0.9 && g < pauseMs + 400));
+  // Flash v2.5 for the narrator when chosen
+  await evaluate(`document.querySelector('#nav [data-go=settings]').click()`);
+  await sleep(300);
+  await evaluate(`document.querySelector('[data-eleven-model=eleven_flash_v2_5]').click()`);
+  await sleep(200);
+  check('choosing Flash v2.5 is remembered', await evaluate(`return SOLWYN.S.settings.voice.narratorModel === 'eleven_flash_v2_5' && document.querySelector('[data-eleven-model=eleven_flash_v2_5]').classList.contains('on')`));
+  await evaluate(`document.querySelector('#nav [data-go=play]').click()`);
+  await sleep(300);
+  await evaluate(`window.__el.calls = []; document.querySelector('#feed .msg[data-id=n_paras] [data-speak]').click();`, true);
+  await waitFor(`window.__el.calls.length >= 3 && !document.querySelector('#feed .msg[data-id=n_paras] [data-speak]').classList.contains('speaking')`, 8000);
+  check('narrator then uses Flash v2.5 (made again, not the v4 audio)', await evaluate(`const c = window.__el.calls.filter(x => x.url.includes('text-to-speech')); return c.length === 3 && c.every(x => x.body.model_id === 'eleven_flash_v2_5')`));
+  await evaluate(`SOLWYN.S.settings.voice.narratorModel = 'eleven_v4';`);
+  // Settings → Clear saved audio deletes every saved clip
+  await evaluate(`document.querySelector('#nav [data-go=settings]').click()`);
+  await sleep(300);
+  check('Clear saved audio button in Read aloud', await evaluate(`const b = document.querySelector('#clear-audio'); return !!b && !!b.closest('#eleven-fields') && b.offsetParent !== null`));
+  await evaluate(`window.confirm = () => true; document.querySelector('#clear-audio').click();`);
+  await sleep(500);
+  check('clearing deletes all saved audio', await evaluate(`const idx = await Store.get('ttsIndex'); return Array.isArray(idx) && idx.length === 0 && document.querySelector('#toast, .toast') !== null`, true));
+  await evaluate(`document.querySelector('#nav [data-go=play]').click()`);
+  await sleep(300);
+  await evaluate(`window.__el.calls = []; window.__plays = []; document.querySelector('#feed .msg[data-id=n_switch] [data-speak]').click();`, true);
+  await waitFor(`window.__plays.filter(p => p.src.startsWith('blob:')).length >= 12`, 10000);
+  check('after clearing, every line is made again', await evaluate(`return window.__el.calls.filter(x => x.url.includes('text-to-speech')).length === 12`));
+  await evaluate(`const b = document.querySelector('#feed .msg[data-id=n_switch] [data-speak]'); if (b.classList.contains('speaking')) b.click();`, true);
 
   // First tap works on iPhone: the player starts inside the tap itself, before anything loads.
   await send('Page.reload');

@@ -3,7 +3,7 @@
 window.SOLWYN_SAMPLE = {
   world: {
     region: "Solwyn",
-    planet: "One world under the One Above. Every land is ruled by a Throne, appointed by the One Above and answering to it,. Each Throne holds a Mandate: a piece of the One Above's power, given when they became ruler. It is their divine right to rule, the source of their strength, and it holds the full power of their land's element. There are seven lands, each with its own element: Solwyn in the far north (Aurora); the Coastlands, a sunny trading nation of ports (Tide); the River States, a busy league of farming cities (Growth); the Southern Reach, a proud desert nation (Ember); the Eastern Isles, a quiet island nation of scholars (Echo); the Ironlands, a western nation of mines and factory cities (Iron); and the High Plains, a nation of high plains and great storms (Storm). The lands live in peace, but they compete for trade, influence and the One Above's favor.",
+    planet: "One world under the One Above. Every land is ruled by a Throne, appointed by the One Above and answering to it,. Each Throne holds a Mandate: a piece of the One Above's power, given when they became ruler. It is their divine right to rule, the source of their strength, and it holds the full power of their land's element. There are seven lands, each with its own element: Solwyn in the far north (Glacis); the Coastlands, a sunny trading nation of ports (Surge); the River States, a busy league of farming cities (Florens); the Southern Reach, a proud desert nation (Ignis); the Eastern Isles, a quiet island nation of scholars (Zephyr); the Ironlands, a western nation of mines and factory cities (Lithos); and the High Plains, a nation of high plains and great storms (Fulgur). The lands live in peace, but they compete for trade, influence and the One Above's favor.",
     regionDesc: "A high northern nation of mountains rising above a permanent sea of clouds. Long winters, short bright summers, and clear nights full of stars and northern lights. Below the clouds lie pine forests and small valley towns that trade with the capital by cable line and one long mountain road.",
     city: "Solwyn",
     cityDesc: "The capital, which shares the nation's name: a modern city of about three hundred thousand people on a high plateau above the clouds. Stone and glass towers, trams, cafés, busy markets and warm lit windows, with cable cars gliding between the peaks and down to the valley. At its center stands the Crown Spire, seat of the Pale Crown. HISTORY: about five hundred years ago the mountain towns were scattered, poor and often at odds. The One Above appointed the Sovereign to rule them. She united the towns, founded the city on the plateau and swore her oath of loyalty to the One Above on the first night of winter. The Festival of the Oath still celebrates that night every year. Under her rule Solwyn built the Works, which heat and power the whole city from deep inside the mountain, and the cable line that ended its isolation. Today it is one of the most stable and respected lands in the world. HOW THE PEOPLE SEE THE ONE ABOVE: with love and deep respect, never fear. They see it as the source of order and kindness in the world, feel its hand in the turning seasons, the weather and the lights in the sky, and trust that the Sovereign carries its will. People say \"by the will of the One Above\" at oaths, weddings and hard decisions.",
@@ -57,7 +57,7 @@ window.SOLWYN_SAMPLE = {
         name: "The Sovereign",
         aliases: "Sovereign, Vera Halden",
         summary: "Solwyn's Throne for five centuries.",
-        details: "Her name is Vera Halden, though almost no one uses it. Calm, patient and composed, with a dry warmth she shows to people she trusts. She has ruled Solwyn for about five hundred years and does not age. She treats the word of the One Above as sacred and reports to it like a trusted first minister. She listens far more than she speaks, rarely raises her voice, and expects the Hands to settle their rivalries without dragging the city into them. She wants Solwyn to be worthy of the One Above's trust. She holds the Mandate of Solwyn and can wield Aurora at full strength, though she almost never does so in public."
+        details: "Her name is Vera Halden, though almost no one uses it. Calm, patient and composed, with a dry warmth she shows to people she trusts. She has ruled Solwyn for about five hundred years and does not age. She treats the word of the One Above as sacred and reports to it like a trusted first minister. She listens far more than she speaks, rarely raises her voice, and expects the Hands to settle their rivalries without dragging the city into them. She wants Solwyn to be worthy of the One Above's trust. She holds the Mandate of Solwyn and can wield Glacis at full strength, though she almost never does so in public."
       },
       {
         id: "e_h1",
@@ -65,7 +65,7 @@ window.SOLWYN_SAMPLE = {
         name: "Mikhail Brandt",
         aliases: "First Hand, Brandt",
         summary: "First Hand. Defense chief, national hero.",
-        details: "In his sixties, broad, steady and famous for his dry humor. He has held the First seat for nearly thirty years and has nothing left to prove. Commands the Guard, which protects the borders, the mountain road and the city. Wants to find a worthy successor before he steps down, though he has told no one. He carries a Sigil of Iron and fights like a wall."
+        details: "In his sixties, broad, steady and famous for his dry humor. He has held the First seat for nearly thirty years and has nothing left to prove. Commands the Guard, which protects the borders, the mountain road and the city. Wants to find a worthy successor before he steps down, though he has told no one. He carries a Sigil of Lithos and fights like a wall."
       },
       {
         id: "e_h2",
@@ -73,7 +73,7 @@ window.SOLWYN_SAMPLE = {
         name: "Nadia Orlova",
         aliases: "Second Hand, Orlova",
         summary: "Second Hand. Diplomacy.",
-        details: "Elegant, quick and charming in five languages, with a long memory for every slight. Represents Solwyn to the other lands and their envoys. Wants the First seat and believes she would do the job better than Brandt. Their rivalry is polite, very public and secretly fond. She carries a Sigil of Tide, which she rarely shows in public. Her work takes her abroad often."
+        details: "Elegant, quick and charming in five languages, with a long memory for every slight. Represents Solwyn to the other lands and their envoys. Wants the First seat and believes she would do the job better than Brandt. Their rivalry is polite, very public and secretly fond. She carries a Sigil of Surge, which she rarely shows in public. Her work takes her abroad often."
       },
       {
         id: "e_h3",
@@ -89,7 +89,7 @@ window.SOLWYN_SAMPLE = {
         name: "Clara Voss",
         aliases: "Fourth Hand, Voss",
         summary: "Fourth Hand. Public order, loved.",
-        details: "Warm, open and always out in the streets, riding the trams and remembering names. Runs the city police and festival crowd safety. Wants to be loved, which makes hard and unpopular decisions painful for her. Admires Brandt and is wary of Orlova. Her Sigil of Ember is famous since the winter night she kept a stranded tram full of commuters warm until help came."
+        details: "Warm, open and always out in the streets, riding the trams and remembering names. Runs the city police and festival crowd safety. Wants to be loved, which makes hard and unpopular decisions painful for her. Admires Brandt and is wary of Orlova. Her Sigil of Ignis is famous since the winter night she kept a stranded tram full of commuters warm until help came."
       },
       {
         id: "e_h5",
@@ -97,7 +97,7 @@ window.SOLWYN_SAMPLE = {
         name: "Leon Marsh",
         aliases: "Fifth Hand, Marsh",
         summary: "Fifth Hand. Science, the observatory.",
-        details: "Brilliant, scattered and endlessly curious, usually with ink on his hands. Runs Ridge Observatory and the nation's research. Believes faith and science are partners and wants to measure the signs the One Above leaves in the sky, respectfully. This makes the Chapel nervous. Wants a discovery that changes how people understand the world. His Sigil of Aurora, Solwyn's own element, is part of why he is so drawn to the sky."
+        details: "Brilliant, scattered and endlessly curious, usually with ink on his hands. Runs Ridge Observatory and the nation's research. Believes faith and science are partners and wants to measure the signs the One Above leaves in the sky, respectfully. This makes the Chapel nervous. Wants a discovery that changes how people understand the world. His Sigil of Glacis, Solwyn's own element, is part of why he is so drawn to the sky."
       },
       {
         id: "e_h6",
@@ -105,7 +105,7 @@ window.SOLWYN_SAMPLE = {
         name: "Ilse Novak",
         aliases: "Sixth Hand, Novak",
         summary: "Sixth Hand. Intelligence.",
-        details: "Quiet, watchful and very hard to surprise. Knows more about everyone at court than they would like. Distrusts the City Council's habit of telling the public only good news. Wants to know everything before it happens, and to keep the Sovereign's trust above all. Her Sigil of Echo lets her hear a whisper across a room or silence one completely. Few people know she has one. She travels abroad often and never says where."
+        details: "Quiet, watchful and very hard to surprise. Knows more about everyone at court than they would like. Distrusts the City Council's habit of telling the public only good news. Wants to know everything before it happens, and to keep the Sovereign's trust above all. Her Sigil of Zephyr lets the air carry her a whisper from across a room, or go completely still around her. Few people know she has one. She travels abroad often and never says where."
       },
       {
         id: "e_h7",
@@ -113,7 +113,7 @@ window.SOLWYN_SAMPLE = {
         name: "Anton Weiss",
         aliases: "Seventh Hand, Weiss",
         summary: "Seventh Hand. The Works, power, cables.",
-        details: "Ambitious, proud and badly overworked. He climbed fast and is afraid of falling. He has been ignoring warnings from the Works crews and signing reports that say everything is fine, because a failure before the festival could cost him his seat. He is not malicious, only afraid of looking weak. Wants the Fifth seat. He carries a Sigil of Storm and once restarted a dead turbine with his bare hands."
+        details: "Ambitious, proud and badly overworked. He climbed fast and is afraid of falling. He has been ignoring warnings from the Works crews and signing reports that say everything is fine, because a failure before the festival could cost him his seat. He is not malicious, only afraid of looking weak. Wants the Fifth seat. He carries a Sigil of Fulgur and once restarted a dead turbine with his bare hands."
       },
       {
         id: "e_h8",
@@ -121,7 +121,7 @@ window.SOLWYN_SAMPLE = {
         name: "Mara Ellis",
         aliases: "Eighth Hand, Ellis",
         summary: "Eighth Hand. Ceremony, archives.",
-        details: "Meticulous, anxious and quietly funny. Knows every tradition and rule of the court by heart. This year she runs the Festival of the Oath for the first time. Wants a flawless festival, and for the higher Hands to finally take her seriously. Her Sigil of Growth appeared when she was twelve. She uses it mostly to keep the Crown Spire's winter garden alive."
+        details: "Meticulous, anxious and quietly funny. Knows every tradition and rule of the court by heart. This year she runs the Festival of the Oath for the first time. Wants a flawless festival, and for the higher Hands to finally take her seriously. Her Sigil of Florens appeared when she was twelve. She uses it mostly to keep the Crown Spire's winter garden alive."
       },
       {
         id: "e_h9",
@@ -129,7 +129,7 @@ window.SOLWYN_SAMPLE = {
         name: "Theo Hale",
         aliases: "Ninth Hand, Theo",
         summary: "Ninth Hand. Newest, ex cable mechanic.",
-        details: "In his mid-twenties, down to earth and still uncomfortable in a suit. Raised to the Ninth seat a year ago after he led a rescue on the cable line. Some at court think he does not belong. He gets the jobs nobody wants and notices things others miss. Wants to prove he earned his seat. His Sigil of Iron appeared in his hand during the cable line rescue, at the moment he refused to let a falling car go."
+        details: "In his mid-twenties, down to earth and still uncomfortable in a suit. Raised to the Ninth seat a year ago after he led a rescue on the cable line. Some at court think he does not belong. He gets the jobs nobody wants and notices things others miss. Wants to prove he earned his seat. His Sigil of Lithos appeared in his hand during the cable line rescue, at the moment he refused to let a falling car go."
       },
       {
         id: "e_strand",
@@ -169,7 +169,7 @@ window.SOLWYN_SAMPLE = {
         name: "Marisol Vega",
         aliases: "Throne of the Coastlands",
         summary: "Throne of the Coastlands.",
-        details: "Sunny, shrewd and fond of a good bargain. Friendly with Solwyn, mostly because of trade. She holds the Mandate of the Coastlands and wields Tide at full strength."
+        details: "Sunny, shrewd and fond of a good bargain. Friendly with Solwyn, mostly because of trade. She holds the Mandate of the Coastlands and wields Surge at full strength."
       },
       {
         id: "e_t_river",
@@ -177,7 +177,7 @@ window.SOLWYN_SAMPLE = {
         name: "Priya Raman",
         aliases: "Throne of the River States",
         summary: "Throne of the River States.",
-        details: "Practical and kind, a farmers' ruler who hates debt and distrusts big promises. She holds the Mandate of the River States and wields Growth at full strength."
+        details: "Practical and kind, a farmers' ruler who hates debt and distrusts big promises. She holds the Mandate of the River States and wields Florens at full strength."
       },
       {
         id: "e_t_south",
@@ -185,7 +185,7 @@ window.SOLWYN_SAMPLE = {
         name: "Karim Haddad",
         aliases: "Throne of the Southern Reach",
         summary: "Throne of the Southern Reach.",
-        details: "Proud and honorable, known as the finest duelist among the Thrones. Has a long, respectful history with Mikhail Brandt. He holds the Mandate of the Southern Reach and wields Ember at full strength."
+        details: "Proud and honorable, known as the finest duelist among the Thrones. Has a long, respectful history with Mikhail Brandt. He holds the Mandate of the Southern Reach and wields Ignis at full strength."
       },
       {
         id: "e_t_isles",
@@ -193,7 +193,7 @@ window.SOLWYN_SAMPLE = {
         name: "Mei Tanaka",
         aliases: "Throne of the Eastern Isles",
         summary: "Throne of the Eastern Isles.",
-        details: "A quiet scholar who rarely leaves her library. She has not appeared in public for several months; the Isles say she is deep in study. She holds the Mandate of the Eastern Isles and wields Echo at full strength."
+        details: "A quiet scholar who rarely leaves her library. She has not appeared in public for several months; the Isles say she is deep in study. She holds the Mandate of the Eastern Isles and wields Zephyr at full strength."
       },
       {
         id: "e_t_iron",
@@ -201,7 +201,7 @@ window.SOLWYN_SAMPLE = {
         name: "Greta Hoffmann",
         aliases: "Throne of the Ironlands",
         summary: "Throne of the Ironlands.",
-        details: "Hard, proud and suspicious of other lands, with the strongest army in the world. She holds the Mandate of the Ironlands and wields Iron at full strength."
+        details: "Hard, proud and suspicious of other lands, with the strongest army in the world. She holds the Mandate of the Ironlands and wields Lithos at full strength."
       },
       {
         id: "e_t_storm",
@@ -209,7 +209,7 @@ window.SOLWYN_SAMPLE = {
         name: "Caleb Whitaker",
         aliases: "Throne of the High Plains",
         summary: "Throne of the High Plains.",
-        details: "Restless, unpredictable and impossible to read, the youngest of the Thrones. He holds the Mandate of the High Plains and wields Storm at full strength."
+        details: "Restless, unpredictable and impossible to read, the youngest of the Thrones. He holds the Mandate of the High Plains and wields Fulgur at full strength."
       },
       {
         id: "e_crown",
@@ -354,7 +354,7 @@ window.SOLWYN_SAMPLE = {
               {
                 id: "m2",
                 text: "Every land sends envoys for the festival except the Eastern Isles, which send nothing at all, not even a letter.",
-                finale: "The Eastern Isles' Mandate (Echo) was already taken by Ilse Novak, quietly, before the story began. Their Throne, Mei Tanaka, is weakened and hiding it."
+                finale: "The Eastern Isles' Mandate (Zephyr) was already taken by Ilse Novak, quietly, before the story began. Their Throne, Mei Tanaka, is weakened and hiding it."
               }
             ]
           },
@@ -527,7 +527,7 @@ window.SOLWYN_SAMPLE = {
           {
             id: "c11",
             title: "A Trade Mission",
-            goal: "Loose idea: Nadia Orlova arrives in the Coastlands and wins over its Throne, Marisol Vega. Show the land, its people and its Tide element as a full story of its own.",
+            goal: "Loose idea: Nadia Orlova arrives in the Coastlands and wins over its Throne, Marisol Vega. Show the land, its people and its Surge element as a full story of its own.",
             beats: [
               "Nadia is welcomed in the port capital with sun, noise and suspicion.",
               "A local crisis threatens the talks, and Nadia solves it in her own way."
@@ -546,7 +546,7 @@ window.SOLWYN_SAMPLE = {
               {
                 id: "m12",
                 text: "After the deal is signed, Marisol Vega looks tired for the first time anyone can remember.",
-                finale: "She traded the Coastlands' Mandate (Tide) for Solwyn's protection and money. The first Mandate the player sees taken, though it only looks like diplomacy."
+                finale: "She traded the Coastlands' Mandate (Surge) for Solwyn's protection and money. The first Mandate the player sees taken, though it only looks like diplomacy."
               }
             ]
           }
@@ -560,7 +560,7 @@ window.SOLWYN_SAMPLE = {
           {
             id: "c13",
             title: "The Spring Journey",
-            goal: "Loose idea: Brandt arrives in the Southern Reach and is received by Karim Haddad as an old friend. Show the desert nation and its Ember element.",
+            goal: "Loose idea: Brandt arrives in the Southern Reach and is received by Karim Haddad as an old friend. Show the desert nation and its Ignis element.",
             beats: [
               "Brandt and the Throne share a meal and old stories.",
               "Brandt asks for a private duel, and the Throne agrees."
@@ -570,7 +570,7 @@ window.SOLWYN_SAMPLE = {
           {
             id: "c14",
             title: "The Duel at Noon",
-            goal: "Loose idea: a real, honorable duel between Brandt and Karim Haddad, Iron against Ember, with respect on both sides. The loser gives up what the winner asked for: the Southern Reach's Mandate. Why Brandt wants it stays unexplained.",
+            goal: "Loose idea: a real, honorable duel between Brandt and Karim Haddad, Lithos against Ignis, with respect on both sides. The loser gives up what the winner asked for: the Southern Reach's Mandate. Why Brandt wants it stays unexplained.",
             beats: [
               "The duel, fought in private at noon.",
               "The loser yields with dignity, and the two part as friends."
@@ -593,7 +593,7 @@ window.SOLWYN_SAMPLE = {
           {
             id: "c15",
             title: "The Debt",
-            goal: "Loose idea: Viktor Dahl uses Solwyn's loans to put pressure on Priya Raman, Throne of the River States. Show the farming cities and their Growth element.",
+            goal: "Loose idea: Viktor Dahl uses Solwyn's loans to put pressure on Priya Raman, Throne of the River States. Show the farming cities and their Florens element.",
             beats: [
               "Viktor arrives with friendly words and very unfriendly numbers.",
               "Priya Raman refuses to be bought."
@@ -612,7 +612,7 @@ window.SOLWYN_SAMPLE = {
               {
                 id: "m14",
                 text: "Crops across the River States fail for the first time in living memory.",
-                finale: "The Growth Mandate is gone from its land. The first visible damage the gathering causes."
+                finale: "The Florens Mandate is gone from its land. The first visible damage the gathering causes."
               }
             ]
           }
@@ -626,7 +626,7 @@ window.SOLWYN_SAMPLE = {
           {
             id: "c17",
             title: "A Warm Face Abroad",
-            goal: "Loose idea: Clara Voss travels to the Ironlands, a hard nation of mines and factory cities ruled by Greta Hoffmann. Show the land and its Iron element.",
+            goal: "Loose idea: Clara Voss travels to the Ironlands, a hard nation of mines and factory cities ruled by Greta Hoffmann. Show the land and its Lithos element.",
             beats: [
               "Clara wins over ordinary people in the factory cities.",
               "Greta Hoffmann sees her as a threat from the start."
@@ -635,8 +635,8 @@ window.SOLWYN_SAMPLE = {
           },
           {
             id: "c18",
-            title: "Heat Against Iron",
-            goal: "Loose idea: Clara takes the Mandate by force, Ember against Iron. Her hidden ruthless edge shows only here, and it costs her something. When she comes home she is as warm as ever.",
+            title: "Ignis Against Lithos",
+            goal: "Loose idea: Clara takes the Mandate by force, Ignis against Lithos. Her hidden ruthless edge shows only here, and it costs her something. When she comes home she is as warm as ever.",
             beats: [
               "The confrontation.",
               "Clara comes home and goes straight back to riding the trams."
@@ -717,7 +717,7 @@ window.SOLWYN_SAMPLE = {
           {
             id: "m6",
             text: "Brandt mentions, almost to himself, that he will be traveling south in the spring.",
-            finale: "His duel with Karim Haddad, Throne of the Southern Reach. He also notices that Theo carries the same element as he does (Iron), which is part of why he sees a successor in him."
+            finale: "His duel with Karim Haddad, Throne of the Southern Reach. He also notices that Theo carries the same element as he does (Lithos), which is part of why he sees a successor in him."
           }
         ]
       },

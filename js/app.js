@@ -718,23 +718,62 @@
       if (supported()) { toast('ElevenLabs: ' + reason + '. Using the built-in voice.', '', 4200); speakPlanBuiltIn(plan.map(({ text, role }) => ({ text, role })), btn, id); }
       else { toast('ElevenLabs: ' + reason + '.', 'error', 4200); stop(); }
     }
+    // How much silence a clip ends with, so the next voice can start as soon as the words end.
+    // Measured once per clip; a small margin keeps the fade of the last word.
+    const tails = new WeakMap();
+    async function tailSilence(buf) {
+      if (tails.has(buf)) return tails.get(buf);
+      let tail = 0;
+      try {
+        const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (AC) {
+          const ctx = new AC(1, 1, 22050);
+          const ab = await new Promise((res, rej) => { const p = ctx.decodeAudioData(buf.slice(0), res, rej); if (p && p.then) p.then(res, rej); });
+          const d = ab.getChannelData(0);
+          let last = -1;
+          for (let i = d.length - 1; i >= 0; i--) if (Math.abs(d[i]) > 0.008) { last = i; break; }
+          if (last >= 0) tail = (d.length - 1 - last) / ab.sampleRate - 0.08;
+          if (tail < 0.05) tail = 0;
+        }
+      } catch { tail = 0; }
+      tails.set(buf, tail);
+      return tail;
+    }
     async function playBuf(buf, my, onStart) {
+      const tailP = tailSilence(buf);
       // Let the silent start from the tap finish first, so the player counts as started by the tap.
       await Promise.race([primed, new Promise(r => setTimeout(r, 1500))]);
       if (token !== my) return false;
       return new Promise(resolve => {
-        settle = resolve;
-        audio.onplaying = () => { audio.onplaying = null; onStart(); };
+        let early = 0, tail = 0, done = false;
+        const finish = ok => {
+          if (done) return;
+          done = true; clearTimeout(early);
+          if (settle === finish) settle = null;
+          audio.onended = audio.onerror = audio.onplaying = null;
+          resolve(ok);
+        };
+        settle = finish;
+        // Hand over when the words end, skipping only the clip's trailing silence.
+        const schedule = () => {
+          clearTimeout(early);
+          const d = audio.duration;
+          if (!tail || !isFinite(d) || !d || audio.paused) return;
+          const left = (d - tail - audio.currentTime) / (audio.playbackRate || 1);
+          early = setTimeout(() => finish(true), Math.max(0, left * 1000));
+        };
+        tailP.then(t => { tail = t; schedule(); });
+        audio.onplaying = () => { onStart(); schedule(); };
         if (audioUrl) URL.revokeObjectURL(audioUrl);
         audioUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
         const rate = Number(opts().rate) || 1;
-        audio.onended = () => { settle = null; resolve(true); };
-        audio.onerror = () => { settle = null; resolve(false); };
+        audio.onended = () => finish(true);
+        audio.onerror = () => finish(false);
         audio.src = audioUrl;
         audio.defaultPlaybackRate = rate; audio.playbackRate = rate;
         audio.preservesPitch = audio.webkitPreservesPitch = true;
         const p = audio.play();
-        if (p && p.then) p.then(onStart, () => { settle = null; resolve(false); });
+        if (p && p.then) p.then(onStart, () => finish(false));
       });
     }
     // Each piece is fetched once (a few ahead of time) and saved, then played in order.
@@ -776,7 +815,7 @@
       } catch { usageMsg = 'Characters left: could not reach ElevenLabs.'; }
       return usageMsg;
     }
-    return { supported, list, speak, speakPlan, speakEntry, stop, remark, isCurrent, usage, elevenFor, forget };
+    return { supported, list, speak, speakPlan, speakEntry, stop, remark, isCurrent, usage, elevenFor, forget, tailSilence };
   })();
 
   /* Who speaks each line of a reply (see js/voices.js). Lines the page cannot confirm get one
@@ -1566,6 +1605,6 @@
 
   /* ================= Boot ================= */
   window.SOLWYN_DEBUG = { lastPrompt: null };
-  window.SOLWYN = { S, go, takeTurn };
+  window.SOLWYN = { S, go, takeTurn, Voice };
   init().catch(err => { console.error(err); document.body.innerHTML = `<p style="padding:2rem;color:#fff">Could not start: ${esc(err.message)}</p>`; });
 })();

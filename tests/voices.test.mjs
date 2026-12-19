@@ -124,6 +124,30 @@ for (const [name, text, answers, want] of checked) {
   report(JSON.stringify(plan.map(p => [p.role, p.text])) === JSON.stringify(want), 'reading plan: narration plus two speakers', plan, want);
 }
 
+// Exact handoffs: characters read only inside their quote marks; the narrator reads the rest.
+const splits = [
+  ['split line', '[[V: orlova]]"I don\'t know," Orlova says, [[V: orlova]]"if that\'s wise."',
+    [['orlova', "I don't know,"], ['narrator', 'Orlova says,'], ['orlova', "if that's wise."]]],
+  ['split line, untagged', '"I don\'t know," Orlova says, "if that\'s wise."',
+    [['orlova', "I don't know,"], ['narrator', 'Orlova says,'], ['orlova', "if that's wise."]]],
+  ['interrupted dialogue', '[[V: weiss]]"The cable—"\n\n[[V: orlova]]"Is fine," Orlova cuts in. She sets down her cup. [[V: orlova]]"Say it is fine, Anton."',
+    [['weiss', 'The cable—'], ['orlova', 'Is fine,'], ['narrator', 'Orlova cuts in. She sets down her cup.'], ['orlova', 'Say it is fine, Anton.']]],
+  ['interrupted mid-line in one paragraph', '[[V: weiss]]"The reports say—" [[V: novak]]"The reports lie," Novak said.',
+    [['weiss', 'The reports say—'], ['novak', 'The reports lie,'], ['narrator', 'Novak said.']]],
+  ['back-and-forth with actions', '[[V: brandt]]"Wise?" Brandt laughs. [[V: brandt]]"Nothing about this is wise."\n\n[[V: orlova]]"Then why are you smiling?" she asks.\n\n[[V: brandt]]"Habit."',
+    [['brandt', 'Wise?'], ['narrator', 'Brandt laughs.'], ['brandt', 'Nothing about this is wise.'], ['orlova', 'Then why are you smiling?'], ['narrator', 'she asks.'], ['brandt', 'Habit.']]],
+  ['action mid-line', '"Fine." Dahl straightens his papers. "Then we wait."',
+    [['dahl', 'Fine.'], ['narrator', 'Dahl straightens his papers.'], ['dahl', 'Then we wait.']]],
+  ['curly quotes and a pause', 'The Sovereign waits. [[V: sovereign]]“Go on.” Snow ticks against the glass.',
+    [['narrator', 'The Sovereign waits.'], ['sovereign', 'Go on.'], ['narrator', 'Snow ticks against the glass.']]],
+  ['unconfirmed line stays with the narrator', 'Orlova and Voss stood by the window. "It is cold," she said.',
+    [['narrator', 'Orlova and Voss stood by the window.'], ['narrator', 'It is cold,'], ['narrator', 'she said.']]],
+];
+for (const [name, text, want] of splits) {
+  const got = V.readingPlan(V.resolve(text, world, cast), world, cast).map(p => [p.role, p.text]);
+  report(JSON.stringify(got) === JSON.stringify(want), 'handoff: ' + name, got, want);
+}
+
 // Tags never reach the screen or Copy.
 if (M && M.visibleText) {
   const shown = M.visibleText('[[V: orlova]]"You are late."\n\n"[[V: novak]]Quiet."\n\n[[V: brandt]]"I am');

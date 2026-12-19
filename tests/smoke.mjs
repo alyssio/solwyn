@@ -297,6 +297,26 @@ try {
   check('ElevenLabs key goes only to ElevenLabs and stays out of the saved voice settings', await evaluate(`return window.__el.calls.every(c => c.url.startsWith('https://api.elevenlabs.io/')) && !JSON.stringify(SOLWYN.S.settings.voice).includes('test-key') && SOLWYN.S.settings.apiKeys.elevenlabs === 'test-key'`));
   await evaluate(`SOLWYN.S.settings.voice.engine = 'browser'`);
 
+  // Precise voice switching in a reply with interrupted dialogue, back-and-forth and actions mid-line
+  await evaluate(`document.querySelector('#nav [data-go=settings]').click()`);
+  await sleep(300);
+  await evaluate(`document.querySelector('[data-engine=eleven]').click(); SOLWYN.S.settings.apiKeys.elevenlabs = 'test-key'; window.__el.mode = 'ok';`);
+  await evaluate(`SOLWYN.S.campaign.log.push({ id: 'n_switch', role: 'narrator', at: Date.now(), text: '[[V: orlova]]"I don\\'t know," Orlova says, [[V: orlova]]"if that\\'s wise."\\n\\n[[V: brandt]]"Wise?" Brandt laughs. [[V: brandt]]"Nothing about this is wise."\\n\\n[[V: weiss]]"The cable—"\\n\\n[[V: orlova]]"Is fine," Orlova cuts in. She sets down her cup.\\n\\n"Fine." Dahl straightens his papers. "Then we wait."' }); SOLWYN.go('play');`);
+  await sleep(600);
+  await evaluate(`window.__el.calls = []; window.__plays = []; document.querySelector('#feed .msg[data-id=n_switch] [data-speak]').click();`, true);
+  await waitFor(`window.__el.calls.length >= 12 && !document.querySelector('#feed .msg[data-id=n_switch] [data-speak]').classList.contains('speaking')`, 10000);
+  const sw = await evaluate(`return window.__el.calls.filter(x => x.url.includes('text-to-speech')).map(x => [x.url.split('/text-to-speech/')[1].split('?')[0], x.body.text])`);
+  const D = 'T2sZgOl8ol4kf4u6yM2z', OR = 'Te3lE8ImQx0Z8EfP7o5b', BR = 'V2bPluzT7MuirpucVAKH', WE = '63HwSGwGI716FVqV1q2K', DA = 'e5WNhrdI30aXpS2RSGm1';
+  const wantSw = [[OR, "I don't know,"], [D, 'Orlova says,'], [OR, "if that's wise."], [BR, 'Wise?'], [D, 'Brandt laughs.'], [BR, 'Nothing about this is wise.'], [WE, 'The cable—'], [OR, 'Is fine,'], [D, 'Orlova cuts in. She sets down her cup.'], [DA, 'Fine.'], [D, 'Dahl straightens his papers.'], [DA, 'Then we wait.']];
+  check('switching: each voice reads only its own quoted words, David reads the rest', JSON.stringify([...sw].sort()) === JSON.stringify([...wantSw].sort()));
+  check('switching: every piece played, in order', await evaluate(`return window.__plays.filter(p => p.src.startsWith('blob:')).length === 12`));
+  check('smooth handoff: trailing silence measured, words kept', await evaluate(`
+    const wav = (tone, quiet) => { const sr = 22050, n = Math.round((tone + quiet) * sr), b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => [...t].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, i < tone * sr ? Math.round(9000 * Math.sin(i / 8)) : 0, true); return b; };
+    const t1 = await SOLWYN.Voice.tailSilence(wav(0.4, 0.6)), t2 = await SOLWYN.Voice.tailSilence(wav(0.6, 0.02));
+    return t1 > 0.45 && t1 < 0.55 && t2 === 0`));
+
   // First tap works on iPhone: the player starts inside the tap itself, before anything loads.
   await send('Page.reload');
   await waitFor(`document.body.classList.contains('ready')`);

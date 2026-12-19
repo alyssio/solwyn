@@ -366,6 +366,14 @@ try {
   const paras = await evaluate(`const b = window.__plays.filter(p => p.src.startsWith('blob:')); return { texts: window.__el.calls.filter(x => x.url.includes('text-to-speech')).map(x => [x.body.text, x.body.model_id]), gaps: b.slice(1).map((p, i) => Math.round(p.t - b[i].t)) }`);
   check('narration paragraphs sent as separate pieces, breaks kept', JSON.stringify(paras.texts) === JSON.stringify([['The Crown Hall fills by degrees. Brandt arrives first.', 'eleven_v4'], ['The rest drift in, one by one.', 'eleven_v4'], ['The room quiets.', 'eleven_v4']]));
   check('a natural pause (about half a second) between paragraphs', paras.gaps.length === 2 && paras.gaps.every(g => g >= pauseMs * 0.9 && g < pauseMs + 400));
+  // Words with two readings are fixed for the audio only: IPA on Eleven v4, a respelling on Flash
+  await evaluate(`SOLWYN.S.campaign.log.push({ id: 'n_homo', role: 'narrator', at: Date.now(), text: 'Live at six, June Park opens the show.\\n\\n[[V: female]]"Stay close!" a woman calls.' }); SOLWYN.go('settings'); SOLWYN.go('play');`);
+  await sleep(500);
+  await evaluate(`window.__el.calls = []; document.querySelector('#feed .msg[data-id=n_homo] [data-speak]').click();`, true);
+  await waitFor(`window.__el.calls.length >= 2 && !document.querySelector('#feed .msg[data-id=n_homo] [data-speak]').classList.contains('speaking')`, 8000);
+  const homo = await evaluate(`return { sent: window.__el.calls.filter(x => x.url.includes('text-to-speech')).map(x => [x.body.text, x.body.model_id]), shown: document.querySelector('#feed .msg[data-id=n_homo] .narr-text').innerText }`);
+  check('"Live at six" said as in broadcast (IPA on v4), "close" as near (respelled on Flash), screen text unchanged',
+    JSON.stringify(homo.sent) === JSON.stringify([['/laɪv/ at six, June Park opens the show.', 'eleven_v4'], ['Stay clohss!', 'eleven_flash_v2_5'], ['a woman calls.', 'eleven_v4']]) && homo.shown.startsWith('Live at six') && homo.shown.includes('Stay close!'), homo);
   // Flash v2.5 for the narrator when chosen
   await evaluate(`document.querySelector('#nav [data-go=settings]').click()`);
   await sleep(300);

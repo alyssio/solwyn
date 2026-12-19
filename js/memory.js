@@ -222,6 +222,7 @@ HOW TO NARRATE
 - NEVER write the god's words, thoughts or decisions. The god acts only through the GOD ACTION messages. If no action is given, the god is silently watching.
 - When the god acts, show how the city and its people react: believers, doubters, factions. Reactions must fit the world's rules, values and the people's current faith.
 - When told to continue, move the story forward on your own: follow characters, show the city's life, and work toward the CURRENT BEAT.
+- Punctuate dialogue the way people actually talk: an exclamation mark for excitement, anger, shouting or surprise, and a question mark for a real question. Keep it natural: most lines still end in a period, but not every line.
 - Always use American English spelling (neighbor, color, honor, center, gray, realize).
 - Never use em dashes (—) anywhere in the story, including dialogue. Use commas, periods, or ellipses (...) instead.
 - Describe every scene fresh. Never reuse descriptive phrases, images, comparisons or sentence openings from your recent replies (see the DO NOT REUSE list), even when you return to the same place or write a scene again. Facts can come back, but in new words, and do not keep restating the same fact (like how many days are left) unless it changed.

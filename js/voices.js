@@ -505,5 +505,62 @@ Who speaks ${ask}? Reply only with JSON like {"Q1":"orlova","Q2":"male"}, using 
     return quotes.some(s => !s.sure || s.s === id || voiceRole(s.s, cast) === id);
   }
 
-  return { CAST, ROLES, castFor, parse, resolve, checkMessages, applyCheck, parseAnswer, readingPlan, voiceRole, narratorRule, tagSpeaker, castRecord, undash, awaitHolds, fixQuotes, quotesBalanced };
+  /* ---------- Words spelled the same but said two ways (audio only) ---------- */
+  // For each word: when the context clearly calls for the less usual reading, the audio text gets
+  // Eleven v4's inline IPA (/.../) or, on models without pronunciation support, a respelling.
+  // The text on screen is never touched. Anything unclear is left as it is.
+  const HOMO = {
+    live:    { ipa: '/laɪv/',     say: 'lyve' },
+    read:    { ipa: '/rɛd/',      say: 'red' },
+    lead:    { ipa: '/lɛd/',      say: 'led' },
+    wind:    { ipa: '/waɪnd/',    say: 'wynd' },
+    winds:   { ipa: '/waɪndz/',   say: 'wynds' },
+    tear:    { ipa: '/tɛr/',      say: 'tair' },
+    tears:   { ipa: '/tɛrz/',     say: 'tairs' },
+    bow:     { ipa: '/boʊ/',      say: 'boe' },
+    close:   { ipa: '/kloʊs/',    say: 'clohss' },
+    wound:   { ipa: '/waʊnd/',    say: 'wownd' },
+    minute:  { ipa: '/maɪˈnuːt/', say: 'my-noot' },
+    record:  { ipa: '/rɪˈkɔrd/',  say: 'ri-cord' },
+    records: { ipa: '/rɪˈkɔrdz/', say: 'ri-cords' },
+  };
+  const MODAL = "to|will|would|can|could|should|must|might|may|'ll|n't|not|please|let's|i|we|you|they";
+  const WEATHER_WIND = 'the|a|cold|colder|high|strong|bitter|icy|east|west|north|south|northern|southern|eastern|western|mountain|winter|night|morning|evening|sea|warm|biting';
+  const TIME = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|\\d';
+  const WIND_ON = 'up|down|through|along|around|round|its|their|between|past|toward|towards|back|away|into|across|over|the|it|them|a|his|her';
+  const RULES = {
+    live: (b, a) => new RegExp(`^(?:broadcast|broadcasts|feed|show|shows|music|wire|wires|coverage|audience|television|tv|radio|camera|cameras|stream|report|reports|event|performance|recording|round|rounds|ammunition|shell|shells|bait|cable|line|current|signal|mic|microphone|update|updates|on air|at (?:${TIME})|from|tonight|now\\b)`).test(a)
+      || /(?:^|\s)(?:broadcast|broadcasts|broadcasting|aired|airs|airing|stream|streams|streamed|streaming|cover|covers|covered|covering|film|films|filmed|filming|report|reports|reported|reporting|watch|watched|watching)(?: (?:it|them|this|that|everything|the \w+))?$/.test(b) && /^(?:[,.!?;:]|$|on |at |from |to |tonight|now)/.test(a)
+      || /(?:^|\s)(?:go|goes|going|went|gone|we're|we are|you're|you are|they're|they are|it's|it is|is|are|was|were|be|being|been|still)$/.test(b) && /^(?:[,.!?;:]|$|on |at |from |in (?:five|ten|a|one|two|three)|now|tonight)/.test(a),
+    read: (b, a) => /(?:^|\s)(?:had|has|have|having|'d|'ve|was|were|been|being|is|are|be|get|got|well|already|just|once|i've|she's|he's|they've|we've|you've)$/.test(b)
+      || /^(?:[^.!?]*\b(?:yesterday|last (?:night|week|month|year|time)|ago|earlier today|this morning|that morning)\b)/.test(a) && /(?:^|\s)(?:i|he|she|we|they|you)$/.test(b),
+    lead: (b, a) => /^(?:pipe|pipes|paint|weight|weights|lining|lined|roof|roofs|shot|bullet|bullets|poisoning|seal|seals|sheet|sheets|ingot|ingots|ore|glass|crystal|soldier|soldiers|box|crate|casing|plate|plates|apron)\b/.test(a)
+      || /(?:^|\s)(?:of|like|as|with|molten|pencil|solid|heavy)$/.test(b) && !/^(?:the|a|role|roles|singer|story|stories|in|on|to)\b/.test(a),
+    wind: (b, a) => !new RegExp(`(?:^|\\s)(?:${WEATHER_WIND})$`).test(b) && (new RegExp(`(?:^|\\s)(?:${MODAL})$`).test(b) && new RegExp(`^(?:${WIND_ON})\\b`).test(a) || /^(?:it|them) up\b|^up the\b|^down the\b|^the (?:clock|watch|key|rope|cable|crank|spring)\b/.test(a)),
+    winds: (b, a) => !new RegExp(`(?:^|\\s)(?:${WEATHER_WIND})$`).test(b) && /(?:road|path|river|stream|line|track|trail|street|stair|stairs|staircase|lane|route|cable|corridor|hall|queue|procession|she|he|it|that|which|who)$/.test(b) && /^(?:up|down|through|along|around|round|its|their|between|past|toward|towards|back|away|into|across|over)\b/.test(a),
+    tear: (b, a) => /^(?:apart|open|off|away|loose|free|down|through|into|out of|it\b|them\b|the (?:paper|letter|page|seal|envelope|fabric|cloth|door|wall|roof|banner|banners|poster|posters)|(?:up|at) (?:the|it|a|an|his|her|their|my|your|our|them|that|this))/.test(a) || /(?:^|\s)(?:wear and|to|will|would|could|can|'ll|n't|must|might)$/.test(b),
+    tears: (b, a) => !/(?:^|\s)(?:in|her|his|their|my|your|our|of|the|with|through|into|back|holding)$/.test(b) && /^(?:apart|open|off|away|loose|free|down|through|into|out of|it\b|them\b|up (?:the|it|a|an|his|her|their|my|your|our|them|that|this)|at (?:the|it|a|an|his|her|their|my|your|our|them|that|this) (?:paper|letter|page|seal|envelope|fabric|cloth|door|wall|banner|poster|knot|rope))/.test(a),
+    bow: (b, a) => /^(?:tie|ties|and arrow|and arrows|string|strings)\b/.test(a) || /(?:silk|satin|ribbon|velvet|paper|hair|neat|tidy|tied|tie|tying|knotted|in a|into a|with a ribbon)$/.test(b) && !/^(?:to|before|low|deeply|her|his|their|your|my)\b/.test(a),
+    close: (b, a) => /^(?:to|by|behind|beside|together|enough|call|calls|friend|friends|range|quarters|attention|eye|watch|second|race|relative|relatives|family|ally|allies|contact|look|by\b)/.test(a)
+      || /(?:^|\s)(?:too|so|very|quite|that|this|up|stay|stays|stayed|staying|come|comes|came|get|gets|got|stand|stands|stood|draw|draws|drew|keep|keeps|kept|hold|holds|held|sit|sits|sat|lean|leans|leaned|is|are|was|were|it's|feel|feels|felt|seem|seems|seemed|be)$/.test(b) && /^(?:[,.!?;:]|$|and\b|but\b|now\b|enough|together|behind|beside|to|by)/.test(a),
+    wound: (b, a) => !/(?:^|\s)(?:a|the|his|her|their|my|your|our|its|old|fresh|deep|open|this|that)$/.test(b) && (/^(?:up|down|around|round|through|along|its way|their way|back|tight|tightly|the (?:clock|watch|key|rope|cable|crank|spring))\b/.test(a) || /(?:^|\s)(?:tightly|tight|had|was|were|been|is)$/.test(b) && /^(?:[,.!?;:]|$|up|around|round|tight)/.test(a)),
+    minute: (b, a) => /(?:^|\s)(?:a|the|so|too|most|in)$/.test(b) && /^(?:detail|details|amount|amounts|change|changes|difference|differences|fraction|crack|cracks|trace|traces|particle|particles|flaw|flaws|adjustment|adjustments|movement|movements|tremor|tremors|shift|shifts|quantity|quantities|variation|variations|scale|error|errors)\b/.test(a) || /(?:^|\s)(?:so|too|most|very)$/.test(b),
+    record: (b, a) => new RegExp(`(?:^|\\s)(?:${MODAL}|and|or|also|still|always|never|carefully|quietly)$`).test(b) && /^(?:it|them|everything|every|what|each|this|that|the|his|her|their|a|an|our|my|your|whatever|how|who|where|when|[,.!?;:]|$)/.test(a),
+    records: (b, a) => /(?:^|\s)(?:she|he|it|who|which|that|and|also|still|always|never|carefully|quietly)$/.test(b) && /^(?:it|them|everything|every|what|each|this|that|the|his|her|their|a|an|our|whatever|how|who|where|when)\b/.test(a),
+  };
+  /** Audio-only text: fixes the reading of live, read, lead, wind, tear, bow, close, wound, minute and record
+   *  from context. ipa = true for models that read inline IPA (Eleven v4); otherwise a respelling. */
+  function pronounce(text, ipa) {
+    const src = String(text);
+    return src.replace(/\b(live|read|lead|winds|wind|tears|tear|bow|close|wound|minute|records|record)\b/gi, (w, _, off) => {
+      const k = w.toLowerCase(), rule = RULES[k];
+      const b = src.slice(Math.max(0, off - 40), off).toLowerCase().replace(/[’]/g, "'").split(/[.!?;:"“”]/).pop().replace(/[,—–-]/g, ' ').replace(/\s+/g, ' ').trim();
+      const a = src.slice(off + w.length, off + w.length + 60).toLowerCase().replace(/^[\s"”’']+/, '').replace(/\s+/g, ' ');
+      if (!rule || !rule(b, a)) return w;
+      const alt = ipa ? HOMO[k].ipa : HOMO[k].say;
+      return !ipa && /^[A-Z]/.test(w) ? alt[0].toUpperCase() + alt.slice(1) : alt;
+    });
+  }
+
+  return { CAST, ROLES, castFor, parse, resolve, checkMessages, applyCheck, parseAnswer, readingPlan, voiceRole, narratorRule, tagSpeaker, castRecord, pronounce, undash, awaitHolds, fixQuotes, quotesBalanced };
 })();

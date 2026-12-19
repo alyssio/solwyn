@@ -822,7 +822,8 @@
       current = { btn, id, my };
       mark(btn, 'loading');
       const started = () => { if (token === my && btn.classList.contains('loading')) mark(btn, true); };
-      const jobs = plan.map(u => ({ text: u.text, role: u.role, pause: !!u.pause, vid: elevenFor(u.role), model: modelFor(u.role) }));
+      // Words with two readings (live, read, wind...) are fixed for the audio only: inline IPA on Eleven v4, a respelling on Flash.
+      const jobs = plan.map(u => { const model = modelFor(u.role); return { text: Voices.pronounce(u.text, model === 'eleven_v4'), role: u.role, pause: !!u.pause, vid: elevenFor(u.role), model }; });
       const get = i => { const j = jobs[i]; if (j && !j.p) { j.p = elevenAudio(j.text, j.vid, key, j.model); j.p.catch(() => {}); } };
       for (let i = 0; i < jobs.length; i++) {
         get(i); get(i + 1); get(i + 2);

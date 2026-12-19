@@ -227,6 +227,20 @@ report(/Never use em dashes/.test(fs.readFileSync(path.join(ROOT, 'js/memory.js'
   report(V.narratorRule().includes('[[CAST:') && /Always write in present tense/.test(fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8')), 'narrator asked for a cast record and present tense', '', '');
 }
 
+// Words spelled the same but said two ways: fixed from context for the audio only.
+{
+  const P = V.pronounce;
+  const cases = [['Live at six, June Park opens the show.', 'Lyve at six'], ['I live here now.', 'I live here now.'], ['She had read the report.', 'She had red the report.'],
+    ['Her legs feel like lead.', 'Her legs feel like led.'], ['Mara will lead the choir.', 'Mara will lead the choir.'], ['The road winds down the mountain.', 'The road wynds down the mountain.'],
+    ['The wind howls.', 'The wind howls.'], ['She tears open the envelope.', 'She tairs open the envelope.'], ['A tear slides down her cheek.', 'A tear slides down her cheek.'],
+    ['He straightens his bow tie.', 'He straightens his boe tie.'], ['Stay close to me.', 'Stay clohss to me.'], ['Close the door.', 'Close the door.'],
+    ['The road wound through the pines.', 'The road wownd through the pines.'], ['A minute crack runs along the beam.', 'A my-noot crack runs along the beam.'], ['Wait a minute.', 'Wait a minute.'],
+    ['We record every reading.', 'We ri-cord every reading.'], ['They set a new record.', 'They set a new record.']];
+  const bad = cases.filter(([t, w]) => !P(t, false).startsWith(w));
+  report(!bad.length && P('Live at six.', true) === '/laɪv/ at six.', 'two-way words fixed from context (respelling on Flash, IPA on v4)', bad.map(([t]) => P(t, false)), '');
+  report(/exclamation mark for excitement, anger, shouting or surprise/.test(fs.readFileSync(path.join(ROOT, 'js/memory.js'), 'utf8')), 'narrator told to punctuate dialogue like real speech', '', '');
+}
+
 // Fresh descriptions: repeated phrases and openings from recent replies are collected.
 {
   const a = 'The Crown Hall smells of coffee and wet wool. Mara Ellis paces between the folding chairs.\n\n[[V: ellis]]"Ten days," she says. "We have ten days."\n\nOutside, the city is breathing easily for the first time in a week.';

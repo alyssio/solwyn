@@ -458,21 +458,21 @@
   // Default ElevenLabs voices, picked from the voice library to match each character's profile.
   const CAST_VOICES = {
     narrator: ELEVEN_VOICE,
-    sovereign: 'kBag1HOZlaVBH7ICPE8x',   // Sally Ford: mature, calm, classy
+    sovereign: '4qGY1svUBZLI7l8Ei9WW',   // Eliza: elegant, graceful, never rushed
     brandt: 'V2bPluzT7MuirpucVAKH',      // Bill Adams: deep, wise, calm and commanding
-    orlova: 'irzJNDCo2SzXrIpo6Yd6',      // Ms O: confident, steady, slight Russian accent
-    dahl: 'KxUDtzEdnokdAOIzk9eE',        // Markus: calm, serious, slight Scandinavian accent
+    orlova: 'Te3lE8ImQx0Z8EfP7o5b',      // Jane Reader: confident, cosmopolitan, elegant
+    dahl: 'WtFpVTQlSmPhgfIPa9QC',        // Mario: dry, crisp, controlled
     voss: 'qSeXEcewz7tA0Q0qk9fH',        // Victoria: warm, relatable
     marsh: 'mkZwO4JCm0yEo6WmjZjA',       // Robert Forrest: speaks with passion
-    novak: 'KoVIHoyLDrQyd4pGalbs',       // Autumn Veil: quiet power, velvety
+    novak: 'OtHu0lbpdNTqJVqaxDtR',       // Maven: low, controlled, measured
     weiss: '63HwSGwGI716FVqV1q2K',       // Connery: tense, nervy
-    ellis: 'E4IXevHtHpKGh0bvrPPr',       // Emilia Bennett: young, warm, British
+    ellis: 'QzgYVYSNBgksoEWDkpKt',       // Amanda Beans: dry wit, a little vulnerable
     hale: 'TWUKKXAylkYxxlPe4gx0',        // Armando: young, realistic, slightly hoarse
-    vega: 'XjJZDs8qBsxY4vx0TGuV',        // Vanessa: friendly, Latin accent, 40s
-    raman: 'gM97WcXnv5iYPHhVZJN8',       // Rashi: warm, steady, Indian English
-    haddad: 'tlETan7Okc4pzjD0z62P',      // Mohammed: calm, controlled, well-spoken
-    tanaka: 'DiHqGqDdN8tWkUxlsPeg',      // Yuki: gentle, precise, Japanese accent
-    hoffmann: 'e08a4DxAw2gRDHs73Vg0',    // Charlotte: authoritative, German accent
+    vega: 'RdxFXB4xnfjN5mIkMJKp',        // Suze: warm, vivacious
+    raman: 'u74c2nEBhaSThKmcGmib',       // Gwendolyn Hart: warm, grounded authority
+    haddad: 'kqVT88a5QfII1HNAEPTJ',      // Declan Sage: deep, measured, gravitas
+    tanaka: 'VrUPKj92idNr4XrmO032',      // Hailey: soft, calm, thoughtful
+    hoffmann: 'wa4sQVgbDDzUDEzJwch3',    // Eryn: strong, commanding
     whitaker: 'VU16byTywsWv5JpI8rbc',    // Ash: magnetic, hard to read
     male: 'iP95p4xoKVk53GoZ742B',        // Chris: natural, down to earth
     female: '0IdiDzv8s1u4MJX5rxvj',      // Dawn: neutral, clear adult
@@ -618,9 +618,9 @@
     const hash = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
     const cacheKey = (text, vid, stab) => 'tts:' + hash(vid + '|' + ELEVEN_MODEL + '|s' + stab + '|' + text) + '.' + text.length.toString(36);
     const mem = new Map();
-    // One time: drop audio saved before the stability setting existed, so it is made again.
+    // One time: drop saved audio after a voice or setting change, so it is made again.
     (async () => {
-      const flag = CFG.dbName + ':tts-cleared-v2';
+      const flag = CFG.dbName + ':tts-cleared-v3';
       if (localStorage.getItem(flag)) return;
       try {
         const idx = (await Store.get('ttsIndex')) || [];

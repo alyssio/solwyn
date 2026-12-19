@@ -242,7 +242,7 @@ try {
   await sleep(400);
   await evaluate(`document.querySelector('[data-engine=eleven]').click()`);
   await sleep(200);
-  check('ElevenLabs option with voice IDs pre-filled', await evaluate(`return !document.querySelector('#eleven-fields').hidden && document.querySelector('[data-cast-eleven=narrator]').value === 'T2sZgOl8ol4kf4u6yM2z' && document.querySelector('[data-cast-eleven=orlova]').value === 'irzJNDCo2SzXrIpo6Yd6' && document.querySelector('#voice-pick-field').hidden`));
+  check('ElevenLabs option with voice IDs pre-filled', await evaluate(`return !document.querySelector('#eleven-fields').hidden && document.querySelector('[data-cast-eleven=narrator]').value === 'T2sZgOl8ol4kf4u6yM2z' && document.querySelector('[data-cast-eleven=orlova]').value === 'Te3lE8ImQx0Z8EfP7o5b' && document.querySelector('#voice-pick-field').hidden`));
   check('Character voices list: narrator, 16 major characters, two defaults, each with Preview', await evaluate(`const rows = [...document.querySelectorAll('#cast-list .cast-row')]; return rows.length === 19 && rows.every(r => r.querySelector('[data-cast-preview]') && r.querySelector('input')) && rows[0].dataset.role === 'narrator' && rows.at(-2).dataset.role === 'male' && rows.at(-1).dataset.role === 'female' && document.querySelector('#cast-list').textContent.includes('Second Hand')`));
   await evaluate(`const k = document.querySelector('#set-eleven-key'); k.value = 'test-key'; k.dispatchEvent(new Event('input', { bubbles: true }));`);
   await sleep(1400);
@@ -266,8 +266,8 @@ try {
   const said = await evaluate(`return window.__el.calls.filter(x => x.url.includes('text-to-speech')).map(x => [x.url.split('/text-to-speech/')[1].split('?')[0], x.body.text])`);
   const has = (vid, txt) => said.some(([v, t]) => v === vid && t.includes(txt));
   check('ElevenLabs requests use stability 0.65', await evaluate(`const c = window.__el.calls.filter(x => x.url.includes('text-to-speech')); return c.length > 0 && c.every(x => x.body.voice_settings && x.body.voice_settings.stability === 0.65)`));
-  check('narration + two speakers: each line in its own ElevenLabs voice', has('irzJNDCo2SzXrIpo6Yd6', 'You felt that too') && has('V2bPluzT7MuirpucVAKH', 'Everyone in the Spire felt it') && has('V2bPluzT7MuirpucVAKH', 'Even the snow stopped to listen') && has('T2sZgOl8ol4kf4u6yM2z', 'Orlova turns from the window') && has('T2sZgOl8ol4kf4u6yM2z', 'Brandt says')
-    && !said.some(([v, t]) => v !== 'irzJNDCo2SzXrIpo6Yd6' && t.includes('You felt that too')) && !said.some(([v, t]) => v !== 'T2sZgOl8ol4kf4u6yM2z' && /Orlova turns|she says|Brandt says/.test(t)));
+  check('narration + two speakers: each line in its own ElevenLabs voice', has('Te3lE8ImQx0Z8EfP7o5b', 'You felt that too') && has('V2bPluzT7MuirpucVAKH', 'Everyone in the Spire felt it') && has('V2bPluzT7MuirpucVAKH', 'Even the snow stopped to listen') && has('T2sZgOl8ol4kf4u6yM2z', 'Orlova turns from the window') && has('T2sZgOl8ol4kf4u6yM2z', 'Brandt says')
+    && !said.some(([v, t]) => v !== 'Te3lE8ImQx0Z8EfP7o5b' && t.includes('You felt that too')) && !said.some(([v, t]) => v !== 'T2sZgOl8ol4kf4u6yM2z' && /Orlova turns|she says|Brandt says/.test(t)));
   check('every clip played in order', await evaluate(`return window.__plays.filter(p => p.src.startsWith('blob:')).length >= ${said.length}`));
   check('AI speaker check only on replies with unclear lines', await evaluate(`return SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').every(e => (Voices.resolve(e.text, SOLWYN.S.world).unsure.length > 0) === !!e.speakerCheck)`));
   await evaluate(`SOLWYN.S.settings.voice.engine = 'browser'; window.__spoken = []; [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-1).click();`, true);
@@ -282,7 +282,7 @@ try {
   await sleep(400);
   await evaluate(`window.__el.calls = []; window.__plays = []; document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
   await sleep(500);
-  check('audio saved before the stability setting was cleared once', await evaluate(`return localStorage.getItem('solwyn:tts-cleared-v2') === '1'`));
+  check('audio saved before the stability setting was cleared once', await evaluate(`return localStorage.getItem('solwyn:tts-cleared-v3') === '1'`));
   check('replaying a reply uses the saved audio (no new charge)', await evaluate(`return window.__el.calls.filter(x => x.url.includes('text-to-speech')).length === 0 && window.__plays.some(p => p.src.startsWith('blob:'))`));
   await evaluate(`document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
   await evaluate(`window.__el.mode = 'quota'; window.__spoken = []; [...document.querySelectorAll('#feed .msg.narr [data-speak]')].at(-2).click();`, true);

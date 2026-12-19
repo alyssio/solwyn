@@ -60,6 +60,17 @@ try {
   };
   await send('Runtime.enable');
   await send('Page.enable');
+  // Headless Edge has no real voices: stand in a tiny fake speech engine to test read-aloud.
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    window.__spoken = []; window.__utts = []; window.__cancels = 0;
+    const fakeVoices = [{ name: 'Test Voice A', lang: 'en-US', voiceURI: 'test-a', localService: true, default: true },
+                        { name: 'Test Voice B', lang: 'en-GB', voiceURI: 'test-b', localService: true, default: false }];
+    const synth = { speaking: false, pending: false, paused: false,
+      getVoices: () => fakeVoices, addEventListener() {}, removeEventListener() {}, resume() {}, pause() {},
+      cancel() { window.__cancels++; this.speaking = false; },
+      speak(u) { window.__utts.push(u); window.__spoken.push({ text: u.text, rate: u.rate, pitch: u.pitch, voice: u.voice && u.voice.voiceURI }); this.speaking = true; } };
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+    window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; this.rate = 1; this.pitch = 1; this.voice = null; this.lang = ''; } };` });
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -101,6 +112,8 @@ try {
   const p1 = await evaluate(`return SOLWYN_DEBUG.lastPrompt.messages[0].content`);
   check('prompt has world bible with edits', p1.includes('WORLD BIBLE') && p1.includes('Lantern Bay') && p1.includes('moon is always full'));
   check('prompt has never-allowed list', p1.includes('NEVER ALLOWED'));
+  check('narrator told to use American English spelling', p1.includes('American English spelling'));
+  check('snow sits behind the story text', await evaluate(`return getComputedStyle(document.querySelector('.snow')).zIndex === '0' && getComputedStyle(document.querySelector('#app')).zIndex === '2' && getComputedStyle(document.querySelector('#feed')).transform !== 'none'`));
   check('prompt has only the current chapter', p1.includes("The Sovereign's Report") && !p1.includes('A cable car stops dead'));
   check('prompt never contains secret hint notes', !p1.includes('First symptom') && !p1.includes('Weiss has been hiding'));
   check('Mandates secret stays out of the prompt', !p1.includes('Hearth Vault') && !p1.includes('MANDATES SECRET') && !p1.includes('Ilse Novak took'));
@@ -118,6 +131,13 @@ try {
   check('lore lookup pulled in Theo Hale', await evaluate(`return SOLWYN_DEBUG.lastPrompt.lore.some(e => e.name === 'Theo Hale')`));
   check('tracker updated (faith, met)', await evaluate(`const t = SOLWYN.S.campaign.tracker; return t.faith > 10 && t.met.length > 0`));
   check('prompt stays within size limit', await evaluate(`const p = SOLWYN_DEBUG.lastPrompt; return p.total <= p.budget`));
+  // Act glows when a character speaks to the One Above and waits for an answer
+  await evaluate(`document.querySelector('#btn-act').click(); const t = document.querySelector('#god-input'); t.value = 'Does anyone in the city speak to the One Above tonight?'; document.querySelector('#btn-send').click();`);
+  await waitFor(`SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').length === 3 && !document.querySelector('#screen-play.busy')`);
+  check('Act glows when someone waits for the god', await evaluate(`return SOLWYN.S.campaign.awaiting === true && document.querySelector('#btn-act').classList.contains('beckon')`));
+  await evaluate(`document.querySelector('#btn-act').click(); const t = document.querySelector('#god-input'); t.value = 'A warm wind answers.'; document.querySelector('#btn-send').click();`);
+  check('glow clears as soon as the god acts', await evaluate(`return !document.querySelector('#btn-act').classList.contains('beckon')`));
+  await waitFor(`SOLWYN.S.campaign.log.filter(e => e.role === 'narrator').length === 4 && !document.querySelector('#screen-play.busy')`);
   check('tags hidden from story text', await evaluate(`return !document.querySelector('#feed').textContent.includes('[[')`));
 
   // Continue turns into Stop while the narrator writes
@@ -165,6 +185,39 @@ try {
   await evaluate(`navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')); window.__toasts = 0; const b = [...document.querySelectorAll('#feed .msg.narr [data-copy]')].pop(); b.click();`, true);
   await sleep(300);
   check('fallback copy works when the clipboard API is blocked', await evaluate(`return [...document.querySelectorAll('#feed .msg.narr [data-copy]')].pop().textContent.includes('Copied')`));
+
+  // Read aloud
+  check('Listen button on each narrator response', await evaluate(`const n = document.querySelectorAll('#feed .msg.narr').length; return n > 1 && document.querySelectorAll('#feed .msg.narr [data-speak]').length === n`));
+  await evaluate(`window.__spoken = []; document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
+  await sleep(200);
+  check('Listen reads the whole response aloud', await evaluate(`const m = document.querySelector('#feed .msg.narr'), b = m.querySelector('[data-speak]');
+    const said = window.__spoken.map(x => x.text).join(' ').replace(/\\s+/g, ' ').trim(), text = m.querySelector('.narr-text').innerText.replace(/\\s+/g, ' ').trim();
+    return said === text && b.classList.contains('speaking') && b.textContent.includes('Stop')`));
+  await evaluate(`window.__cancels = 0; document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
+  check('tapping again stops it', await evaluate(`const b = document.querySelector('#feed .msg.narr [data-speak]'); return window.__cancels > 0 && !b.classList.contains('speaking') && b.textContent.includes('Listen')`));
+  await evaluate(`document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
+  await sleep(200);
+  await evaluate(`window.__utts.at(-1).onend && window.__utts.at(-1).onend();`);
+  check('button resets when reading finishes', await evaluate(`return !document.querySelector('#feed .msg.narr [data-speak]').classList.contains('speaking')`));
+  await evaluate(`document.querySelector('#nav [data-go=settings]').click()`);
+  await sleep(500);
+  check('voice picker lists every device voice with Preview', await evaluate(`const rows = document.querySelectorAll('#voice-list .voice-row'); return rows.length === 3 && [...rows].every(r => r.querySelector('[data-preview]')) && document.querySelector('#voice-list').textContent.includes('Test Voice B')`));
+  await evaluate(`document.querySelector('[data-voice="test-b"]').click();
+    const r = document.querySelector('#set-rate'); r.value = '1.5'; r.dispatchEvent(new Event('input', { bubbles: true }));
+    const p = document.querySelector('#set-pitch'); p.value = '0.8'; p.dispatchEvent(new Event('input', { bubbles: true }));`);
+  await evaluate(`window.__spoken = []; document.querySelector('[data-preview="test-a"]').click();`, true);
+  await sleep(300);
+  check('Preview plays that voice with the chosen speed and pitch', await evaluate(`const x = window.__spoken[0]; return !!x && x.voice === 'test-a' && x.rate === 1.5 && x.pitch === 0.8`));
+  await sleep(900);
+  await send('Page.reload');
+  await waitFor(`document.body.classList.contains('ready')`);
+  check('voice choice is remembered', await evaluate(`const v = SOLWYN.S.settings.voice; return v && v.uri === 'test-b' && v.rate === 1.5 && v.pitch === 0.8`));
+  await evaluate(`document.querySelector('#nav [data-go=play]').click()`);
+  await sleep(500);
+  await evaluate(`window.__spoken = []; document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
+  await sleep(200);
+  check('reading uses the chosen voice', await evaluate(`return window.__spoken.length > 0 && window.__spoken.every(x => x.voice === 'test-b' && x.rate === 1.5)`));
+  await evaluate(`document.querySelector('#feed .msg.narr [data-speak]').click();`, true);
 
   // Lore update on a game in progress: new lore merges in, progress and the player's edits stay
   await evaluate(`

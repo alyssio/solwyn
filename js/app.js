@@ -418,6 +418,9 @@
 
   function renderPlayHead() {
     const t = M.currentThread(S), c = S.campaign;
+    const waiting = !!c.awaiting, act = $('#btn-act');
+    act.classList.toggle('beckon', waiting);
+    act.title = waiting ? 'Someone is waiting for your answer' : '';
     $('#ph-label').textContent = t ? t.label : c.finished ? 'Epilogue' : 'No chapters yet';
     $('#ph-title').textContent = t ? t.title : c.finished ? 'The story is complete' : 'Add one in Story';
     $('#faith-chip').innerHTML = faithBar(c.tracker.faith);
@@ -448,9 +451,74 @@
     if (e.role === 'marker') return `<div class="marker"><span>${esc(e.text)}</span>${e.sub ? `<b>${esc(e.sub)}</b>` : ''}</div>`;
     return '';
   }
+  /* ================= Read aloud (the browser's built-in Web Speech API) ================= */
+  const Voice = (() => {
+    const synth = () => window.speechSynthesis;
+    const supported = () => !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+    const opts = () => ({ uri: '', rate: 1, pitch: 1, ...(S.settings.voice || {}) });
+    let current = null, token = 0;
+
+    function list() { try { return Array.from(synth().getVoices() || []); } catch { return []; } }
+    function find(uri) { return uri ? list().find(v => v.voiceURI === uri) || null : null; }
+    // Sentence-sized pieces: some browsers cut long speech short.
+    function chunks(text) {
+      const parts = String(text).replace(/\s+/g, ' ').trim().match(/[^.!?…]+[.!?…]+["'”’)]*\s*|[^.!?…]+$/g) || [String(text)];
+      const out = []; let cur = '';
+      parts.forEach(p => { if (cur && (cur + p).length > 220) { out.push(cur.trim()); cur = ''; } cur += p; });
+      if (cur.trim()) out.push(cur.trim());
+      return out;
+    }
+    function mark(btn, on) {
+      if (!btn) return;
+      btn.classList.toggle('speaking', on);
+      btn.setAttribute('aria-pressed', String(on));
+      const label = $('span', btn);
+      if (label) label.textContent = on ? 'Stop' : (btn.dataset.idle || 'Listen');
+    }
+    function stop() {
+      token++;
+      if (current) mark(current.btn, false);
+      current = null;
+      try { synth().cancel(); } catch {}
+    }
+    function speak(text, btn, id, uri) {
+      if (!supported()) { toast('Read-aloud is not available in this browser.', 'error'); return; }
+      const wasBusy = (() => { try { return synth().speaking || synth().pending; } catch { return false; } })();
+      stop();
+      const my = token, o = opts(), voice = find(uri !== undefined ? uri : o.uri);
+      current = { btn, id, my };
+      mark(btn, true);
+      const done = () => { if (token === my) { if (current) mark(current.btn, false); current = null; } };
+      const go = () => {
+        if (token !== my) return;
+        try { synth().resume(); } catch {}
+        const pieces = chunks(text);
+        pieces.forEach((t, i) => {
+          const u = new window.SpeechSynthesisUtterance(t);
+          if (voice) { try { u.voice = voice; } catch {} u.lang = voice.lang; }
+          u.rate = Number(o.rate) || 1; u.pitch = Number(o.pitch) || 1;
+          if (i === pieces.length - 1) u.onend = done;
+          u.onerror = e => { if (e && e.error !== 'interrupted' && e.error !== 'canceled') done(); };
+          synth().speak(u);
+        });
+      };
+      // iPhone browsers can drop speech queued right after a cancel; the first tap always speaks at once.
+      if (wasBusy) setTimeout(go, 80); else go();
+    }
+    // After the feed is redrawn, show which reply is still being read.
+    function remark() {
+      if (!current || !current.id) return;
+      const b = $(`#feed .msg[data-id="${current.id}"] [data-speak]`);
+      if (b) { current.btn = b; mark(b, true); }
+    }
+    const isCurrent = id => !!(current && id && current.id === id);
+    return { supported, list, speak, stop, remark, isCurrent };
+  })();
+
   const lastTools = () => `<button class="btn ghost small" data-retry>↻ Retry</button><button class="btn ghost small" data-undo>⤺ Undo turn</button>`;
   const copyTool = () => `<button class="btn ghost small" data-copy aria-label="Copy this response"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg><span>Copy</span></button>`;
-  const turnTools = isLast => `<div class="turn-tools">${isLast ? lastTools() : ''}${copyTool()}</div>`;
+  const speakTool = () => Voice.supported() ? `<button class="btn ghost small" data-speak aria-pressed="false" aria-label="Read this response aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a7.8 7.8 0 0 1 0 11"/></svg><span>Listen</span></button>` : '';
+  const turnTools = isLast => `<div class="turn-tools">${isLast ? lastTools() : ''}${copyTool()}${speakTool()}</div>`;
 
   // Copy that works on phones: the Clipboard API first, then the older select-and-copy way.
   async function copyText(text) {
@@ -481,6 +549,7 @@
       log.slice(start).map((e, i) => entryHTML(e, start + i === lastNarr && !busy)).join('');
     stick = true;
     scrollFeed(true);
+    Voice.remark();
   }
 
   function scrollFeed(force) {
@@ -566,6 +635,7 @@
     window.SOLWYN_DEBUG.lastPrompt = built;
 
     const thread = built.thread;
+    if (pending.kind === 'action' && c.awaiting) { c.awaiting = false; $('#btn-act').classList.remove('beckon'); }
     c.log.push(pending);
     c.turn++;
     if (current === 'play') {
@@ -803,6 +873,13 @@
     measureHead();
     feed.addEventListener('click', async e => {
       if (e.target.closest('[data-begin]')) return takeTurn({ kind: 'begin' });
+      const sp = e.target.closest('[data-speak]');
+      if (sp) {
+        const msg = sp.closest('.msg'), id = msg.dataset.id || '';
+        if (Voice.isCurrent(id) || sp.classList.contains('speaking')) Voice.stop();
+        else Voice.speak(($('.narr-text', msg) || {}).innerText || '', sp, id);
+        return;
+      }
       const cp = e.target.closest('[data-copy]');
       if (cp) {
         const text = ($('.narr-text', cp.closest('.msg')) || {}).innerText || '';
@@ -985,9 +1062,28 @@
     $('#set-ctx-v').textContent = `${Number(s.contextChars).toLocaleString()} chars ≈ ${Math.round(s.contextChars / 4).toLocaleString()} tokens`;
     $$('[data-len]').forEach(b => b.classList.toggle('on', b.dataset.len === s.replyLength));
     $$('[data-motion]').forEach(b => b.classList.toggle('on', b.dataset.motion === s.motion));
+    renderVoices();
     const last = Number(localStorage.getItem(CFG.dbName + ':last-backup') || 0);
     $('#last-backup').textContent = last ? 'Last backup: ' + new Date(last).toLocaleString() : 'No backup made yet.';
   };
+
+  const PREVIEW_TEXT = 'By the will of the One Above, the city wakes above the clouds.';
+  function renderVoices() {
+    const ok = Voice.supported();
+    $('#voice-controls').hidden = !ok;
+    if (!ok) { $('#voice-note').textContent = 'Read-aloud is not available in this browser.'; return; }
+    const v = { uri: '', rate: 1, pitch: 1, ...(S.settings.voice || {}) };
+    $('#set-rate').value = v.rate; $('#set-rate-v').textContent = Number(v.rate).toFixed(2) + '×';
+    $('#set-pitch').value = v.pitch; $('#set-pitch-v').textContent = Number(v.pitch).toFixed(2);
+    const lang = (navigator.language || 'en').slice(0, 2).toLowerCase();
+    const voices = Voice.list().sort((a, b) => ((b.lang || '').toLowerCase().startsWith(lang) - (a.lang || '').toLowerCase().startsWith(lang)) || (a.lang || '').localeCompare(b.lang || '') || a.name.localeCompare(b.name));
+    const chosen = voices.find(x => x.voiceURI === v.uri);
+    $('#voice-current').textContent = chosen ? chosen.name : 'Device default';
+    const row = (uri, name, sub) => `<div class="voice-row${uri === (chosen ? v.uri : '') ? ' on' : ''}"><button class="voice-pick" type="button" role="option" aria-selected="${uri === (chosen ? v.uri : '')}" data-voice="${esc(uri)}"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span></button><button class="btn ghost small" type="button" data-preview="${esc(uri)}" data-idle="Preview"><span>Preview</span></button></div>`;
+    $('#voice-list').innerHTML = row('', 'Device default', 'Whatever your device picks') +
+      (voices.length ? voices.map(x => row(x.voiceURI, x.name, (x.lang || '') + (x.localService === false ? ' · online' : '') + (x.default ? ' · default' : ''))).join('')
+        : '<p class="note" style="padding:8px 12px;margin:0">No voices found yet. Your device may still be loading them.</p>');
+  }
 
   function renderProviderFields() {
     const s = S.settings, p = CFG.providers[s.provider];
@@ -1004,6 +1100,21 @@
 
   function bindSettings() {
     const s = () => S.settings;
+    const voice = () => (s().voice = { uri: '', rate: 1, pitch: 1, ...(s().voice || {}) });
+    $('#voice-list').addEventListener('click', e => {
+      const pv = e.target.closest('[data-preview]');
+      if (pv) { if (pv.classList.contains('speaking')) Voice.stop(); else Voice.speak(PREVIEW_TEXT, pv, '', pv.dataset.preview); return; }
+      const pick = e.target.closest('[data-voice]');
+      if (pick) { voice().uri = pick.dataset.voice; save('settings', 0); renderVoices(); }
+    });
+    $('#set-rate').addEventListener('input', e => { voice().rate = Number(e.target.value); $('#set-rate-v').textContent = voice().rate.toFixed(2) + '×'; save('settings'); });
+    $('#set-pitch').addEventListener('input', e => { voice().pitch = Number(e.target.value); $('#set-pitch-v').textContent = voice().pitch.toFixed(2); save('settings'); });
+    // Voices often load a moment after the page does (and iPhones may never announce it).
+    if (Voice.supported()) {
+      const refresh = () => { if (current === 'settings') renderVoices(); };
+      try { window.speechSynthesis.addEventListener('voiceschanged', refresh); } catch {}
+      let tries = 0; const poll = setInterval(() => { tries++; if (Voice.list().length || tries > 20) { clearInterval(poll); refresh(); } }, 500);
+    }
     $('#set-provider').addEventListener('change', e => { s().provider = e.target.value; renderProviderFields(); save('settings', 0); });
     $('#set-key').addEventListener('input', e => { s().apiKeys[s().provider] = e.target.value.trim(); save('settings'); });
     $('#set-model').addEventListener('input', e => { s().models[s().provider] = e.target.value.trim(); save('settings'); });

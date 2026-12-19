@@ -79,9 +79,11 @@ window.Memory = (() => {
     const changes = [];
     let beatDone = false;
     const where = thread ? thread.title : '';
+    c.awaiting = false;   // set again below if someone is waiting for the god's answer
     for (const { name, arg } of parseTags(text)) {
       switch (name) {
         case 'BEAT': beatDone = true; break;
+        case 'AWAIT': c.awaiting = true; break;
         case 'HINT': {
           const id = arg.split(/[\s|,]/)[0];
           const allowed = thread && (thread.obj.hints || []).some(h => h.id === id);
@@ -193,6 +195,7 @@ HOW TO NARRATE
 - NEVER write the god's words, thoughts or decisions. The god acts only through the GOD ACTION messages. If no action is given, the god is silently watching.
 - When the god acts, show how the city and its people react: believers, doubters, factions. Reactions must fit the world's rules, values and the people's current faith.
 - When told to continue, move the story forward on your own: follow characters, show the city's life, and work toward the CURRENT BEAT.
+- Always use American English spelling (neighbor, color, honor, center, gray, realize).
 - Stay strictly inside the WORLD BIBLE and the CHRONICLE. Facts in them are permanent. Dead characters stay dead. Never contradict an earlier event.
 
 PACING (very important)
@@ -208,7 +211,8 @@ BOOKKEEPING TAGS (put them on their own lines at the very end; they are hidden f
 [[CHANGE: text]]  when something in the city lastingly changes
 [[FAITH: +3 | reason]] or [[FAITH: -5 | reason]]  how the people's faith in the god shifts (-10..+10)
 [[MOOD: a few words]]  how the people feel about their god now
-[[WEATHER: words]]  if the weather changes`;
+[[WEATHER: words]]  if the weather changes
+[[AWAIT]]  when a character speaks directly to the god and is now waiting for the god's answer`;
   }
 
   function worldCore(world) {

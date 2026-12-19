@@ -135,6 +135,18 @@
             </div>
           </div>
 
+          <div class="card-flat" id="voice-card">
+            <h3>Read aloud</h3>
+            <p class="note" id="voice-note">Tap Listen under any reply to hear it. Uses the voices built into your device, free and offline.</p>
+            <div id="voice-controls">
+              <div class="field"><span>Voice <b id="voice-current"></b></span>
+                <div class="voice-list" id="voice-list" role="listbox" aria-label="Voices"></div>
+              </div>
+              <label class="field"><span>Speed <b id="set-rate-v"></b></span><input type="range" id="set-rate" min="0.5" max="2" step="0.05"></label>
+              <label class="field"><span>Pitch <b id="set-pitch-v"></b></span><input type="range" id="set-pitch" min="0.5" max="2" step="0.05"></label>
+            </div>
+          </div>
+
           <div class="card-flat">
             <h3>Backups</h3>
             <p class="note" id="last-backup"></p>

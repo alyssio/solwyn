@@ -135,7 +135,10 @@ window.AI = (() => {
     if (c.character) tags.push(`[[MET: ${c.character} | noticed the god\u2019s presence]]`);
     if (c.beat) tags.push('[[BEAT]]');
     if (c.hintId) tags.push(`[[HINT: ${c.hintId}]]`);
-    return `${p1}\n\n${p2}\n\n${p3}\n\n${tags.join('\n')}`;
+    const asks = /One Above/i.test(((act && act.text) || '') + ' ' + (c.beat || ''));
+    if (asks) tags.push('[[AWAIT]]');
+    const p4 = asks ? `\n\n${who} looks up at the sky. "If you are listening, please answer me."` : '';
+    return `${p1}\n\n${p2}\n\n${p3}${p4}\n\n${tags.join('\n')}`;
   }
 
   async function demoChat(o) {
